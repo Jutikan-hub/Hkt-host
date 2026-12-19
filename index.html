@@ -467,16 +467,8 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button id="auto-sync-btn" type="button"
-              class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700 shadow-sm transition-all hover:bg-emerald-100 active:scale-[0.98]">
-              <i id="auto-sync-icon" class="fa-solid fa-play text-[10px]"></i>
-              <span id="auto-sync-label" data-i18n="sae.autoStart">เริ่มอัปเดตสด</span>
-            </button>
-            <button id="simulate-sync-btn" type="button"
-              class="flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-3.5 py-2.5 text-xs font-bold text-white shadow-md shadow-sky-400/25 transition-all hover:-translate-y-0.5 hover:from-sky-600 hover:to-cyan-600 active:scale-[0.98]">
-              <i id="simulate-sync-icon" class="fa-solid fa-rotate text-xs"></i>
-              <span data-i18n="sae.simulate">จำลองรับข้อมูลจาก Roblox</span>
-            </button>
+            <button id="auto-sync-btn" type="button" class="hidden" aria-hidden="true"><span id="auto-sync-icon"></span><span id="auto-sync-label"></span></button>
+            <button id="simulate-sync-btn" type="button" class="hidden" aria-hidden="true"></button>
             <button id="open-telemetry-modal-btn" type="button"
               class="flex items-center gap-2 rounded-xl border border-sky-200 bg-white/90 px-3.5 py-2.5 text-xs font-bold text-sky-700 shadow-sm transition-all hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]">
               <i class="fa-solid fa-file-import text-xs"></i>
@@ -1741,10 +1733,10 @@
     };
 
     const GAMES = [
-      { id: 'steal-an-egg', name: 'Steal An Egg', myAccounts: 4, myOnline: 4, online: 14820, tag: 'LIVE DASHBOARD', c1: '#0284c7', c2: '#06b6d4', c3: '#facc15', icon: 'fa-egg' },
-      { id: 'anime-pixel-legends', name: 'Anime Pixel Legends', myAccounts: 2, myOnline: 2, online: 30425, tag: 'UPDATE 3.2 · QUEEN', c1: '#7c3aed', c2: '#0ea5e9', c3: '#f59e0b', icon: 'fa-crown' },
-      { id: 'blox-fruits', name: 'Blox Fruits', myAccounts: 2, myOnline: 2, online: 42150, tag: 'UPDATE 30 · LIVE', c1: '#065f46', c2: '#0ea5e9', c3: '#f97316', icon: 'fa-dragon' },
-      { id: 'anime-adventures', name: 'Anime Adventures', myAccounts: 2, myOnline: 2, online: 8375, tag: 'ASSASSIN PARK', c1: '#312e81', c2: '#4f46e5', c3: '#a855f7', icon: 'fa-wand-sparkles' }
+      { id: 'steal-an-egg', name: 'Steal An Egg', myAccounts: 0, myOnline: 0, online: 14820, tag: 'LIVE DASHBOARD', c1: '#0284c7', c2: '#06b6d4', c3: '#facc15', icon: 'fa-egg' },
+      { id: 'anime-pixel-legends', name: 'Anime Pixel Legends', myAccounts: 0, myOnline: 0, online: 30425, tag: 'UPDATE 3.2 · QUEEN', c1: '#7c3aed', c2: '#0ea5e9', c3: '#f59e0b', icon: 'fa-crown' },
+      { id: 'blox-fruits', name: 'Blox Fruits', myAccounts: 0, myOnline: 0, online: 42150, tag: 'UPDATE 30 · LIVE', c1: '#065f46', c2: '#0ea5e9', c3: '#f97316', icon: 'fa-dragon' },
+      { id: 'anime-adventures', name: 'Anime Adventures', myAccounts: 0, myOnline: 0, online: 8375, tag: 'ASSASSIN PARK', c1: '#312e81', c2: '#4f46e5', c3: '#a855f7', icon: 'fa-wand-sparkles' }
     ];
 
     const RARITY_STYLE = {
@@ -1947,117 +1939,108 @@
         },
         // Authentic Steal An Egg Biomes with official Guardians & Speed gates
         zones: [
-          { id: 'forest', name: 'Forest (Chicken)', speed: 'Start', eggs: 12, items: 5, runs: 44, guard: 'Safe', progress: 85 },
-          { id: 'lake', name: 'Lake (Swan)', speed: '900', eggs: 10, items: 6, runs: 38, guard: 'Safe', progress: 72 },
-          { id: 'desert', name: 'Desert (Scorpion)', speed: '10K', eggs: 9, items: 8, runs: 34, guard: 'Watch', progress: 64 },
-          { id: 'jungle', name: 'Jungle (Tiger)', speed: '40K', eggs: 8, items: 7, runs: 29, guard: 'Watch', progress: 58 },
-          { id: 'snow', name: 'Snow (Yeti)', speed: '170K', eggs: 7, items: 9, runs: 25, guard: 'Watch', progress: 52 },
-          { id: 'volcano', name: 'Volcano (Cerberus)', speed: '700K', eggs: 6, items: 8, runs: 22, guard: 'High', progress: 61 },
-          { id: 'abyss-ocean', name: 'Abyss Ocean (Beluga)', speed: '2.5M', eggs: 5, items: 10, runs: 19, guard: 'High', progress: 48 },
-          { id: 'prehistoric', name: 'Prehistoric (T-Rex)', speed: '18M', eggs: 5, items: 8, runs: 16, guard: 'High', progress: 44 },
-          { id: 'stormlands', name: 'Stormlands (Tempest Bull)', speed: '150M', eggs: 4, items: 9, runs: 14, guard: 'High', progress: 55 },
-          { id: 'cosmic', name: 'Cosmic (Skeleton Boss)', speed: '700M', eggs: 4, items: 11, runs: 18, guard: 'High', progress: 67 },
-          { id: 'cherry-blossom', name: 'Cherry Blossom (Oni Tiger)', speed: '2.5B', eggs: 3, items: 9, runs: 12, guard: 'High', progress: 71 },
-          { id: 'titan-temple', name: 'Titan Temple (Gorilla King)', speed: '7B', eggs: 3, items: 7, runs: 9, guard: 'High', progress: 38 },
-          { id: 'angels-demons', name: 'Angels & Demons', speed: '20B', eggs: 2, items: 6, runs: 7, guard: 'High', progress: 42 },
-          { id: 'enchanted-forest', name: 'Enchanted Forest (Sunlion)', speed: '50B', eggs: 2, items: 5, runs: 5, guard: 'High', progress: 33 },
-          { id: 'alien-planet', name: 'Alien Planet (Obsidian Rex)', speed: '150B', eggs: 1, items: 8, runs: 4, guard: 'High', progress: 28 },
+          { id: 'forest', name: 'Forest (Chicken)', speed: 'Start', eggs: 0, items: 0, runs: 0, guard: 'Safe', progress: 0 },
+          { id: 'lake', name: 'Lake (Swan)', speed: '900', eggs: 0, items: 0, runs: 0, guard: 'Safe', progress: 0 },
+          { id: 'desert', name: 'Desert (Scorpion)', speed: '10K', eggs: 0, items: 0, runs: 0, guard: 'Watch', progress: 0 },
+          { id: 'jungle', name: 'Jungle (Tiger)', speed: '40K', eggs: 0, items: 0, runs: 0, guard: 'Watch', progress: 0 },
+          { id: 'snow', name: 'Snow (Yeti)', speed: '170K', eggs: 0, items: 0, runs: 0, guard: 'Watch', progress: 0 },
+          { id: 'volcano', name: 'Volcano (Cerberus)', speed: '700K', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'abyss-ocean', name: 'Abyss Ocean (Beluga)', speed: '2.5M', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'prehistoric', name: 'Prehistoric (T-Rex)', speed: '18M', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'stormlands', name: 'Stormlands (Tempest Bull)', speed: '150M', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'cosmic', name: 'Cosmic (Skeleton Boss)', speed: '700M', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'cherry-blossom', name: 'Cherry Blossom (Oni Tiger)', speed: '2.5B', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'titan-temple', name: 'Titan Temple (Gorilla King)', speed: '7B', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'angels-demons', name: 'Angels & Demons', speed: '20B', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'enchanted-forest', name: 'Enchanted Forest (Sunlion)', speed: '50B', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'alien-planet', name: 'Alien Planet (Obsidian Rex)', speed: '150B', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
           // Update 17: Christmas World (Currently Active — Dec 2026)
-          { id: 'xmas-village', name: 'Christmas Village (Fractal Frost)', speed: '250M', eggs: 6, items: 14, runs: 27, guard: 'High', progress: 79 },
-          { id: 'candycane-forest', name: 'Candy Cane Forest (Pepper)', speed: '250M', eggs: 6, items: 12, runs: 21, guard: 'Watch', progress: 65 },
-          { id: 'nutcracker-kingdom', name: 'Nutcracker Kingdom', speed: '250M', eggs: 6, items: 10, runs: 17, guard: 'High', progress: 53 }
+          { id: 'xmas-village', name: 'Christmas Village (Fractal Frost)', speed: '250M', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 },
+          { id: 'candycane-forest', name: 'Candy Cane Forest (Pepper)', speed: '250M', eggs: 0, items: 0, runs: 0, guard: 'Watch', progress: 0 },
+          { id: 'nutcracker-kingdom', name: 'Nutcracker Kingdom', speed: '250M', eggs: 0, items: 0, runs: 0, guard: 'High', progress: 0 }
         ],
         // Authentic Steal An Egg Eggs from Wiki
         eggs: [
-          { name: 'Chicken Egg', income: 2, obtainedAt: 'พร้อมใช้งาน', biome: 'Forest', rarity: 'Common', qty: 38, delta: 0, c1: '#fef3c7', c2: '#fbbf24', sym: 'spot' },
-          { name: 'Frog Egg', income: 5, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Common', qty: 26, delta: 0, c1: '#bbf7d0', c2: '#22c55e', sym: 'leaf' },
-          { name: 'Turtle Egg', income: 65, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Rare', qty: 17, delta: 0, c1: '#a7f3d0', c2: '#0d9488', sym: 'wave' },
-          { name: 'Penguin Egg', income: 110, obtainedAt: 'พร้อมใช้งาน', biome: 'Snow', rarity: 'Rare', qty: 14, delta: 0, c1: '#e0f2fe', c2: '#38bdf8', sym: 'wave' },
-          { name: 'Lava Gecko Egg', income: 135, obtainedAt: 'พร้อมใช้งาน', biome: 'Volcano', rarity: 'Rare', qty: 11, delta: 0, c1: '#fed7aa', c2: '#f97316', sym: 'flame' },
-          { name: 'Fox Egg', income: 240, obtainedAt: 'พร้อมใช้งาน', biome: 'Forest', rarity: 'Epic', qty: 9, delta: 0, c1: '#ffedd5', c2: '#ea580c', sym: 'spot' },
-          { name: 'Swordfish Egg', income: 420, obtainedAt: 'พร้อมใช้งาน', biome: 'Abyss Ocean', rarity: 'Epic', qty: 7, delta: 0, c1: '#bae6fd', c2: '#0369a1', sym: 'wave' },
-          { name: 'Crane Egg', income: 580, obtainedAt: 'พร้อมใช้งาน', biome: 'Cherry Blossom', rarity: 'Epic', qty: 6, delta: 0, c1: '#fce7f3', c2: '#ec4899', sym: 'leaf' },
-          { name: 'Axolotl Egg', income: 2800, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Legendary', qty: 5, delta: 0, c1: '#fbcfe8', c2: '#f43f5e', sym: 'wave' },
-          { name: 'Polar Bear Egg', income: 7000, obtainedAt: 'พร้อมใช้งาน', biome: 'Snow', rarity: 'Legendary', qty: 4, delta: 0, c1: '#f0f9ff', c2: '#0284c7', sym: 'crack' },
-          { name: 'Flaming Bull Egg', income: 6200, obtainedAt: 'พร้อมใช้งาน', biome: 'Volcano', rarity: 'Legendary', qty: 4, delta: 0, c1: '#fef08a', c2: '#dc2626', sym: 'flame' },
-          { name: 'Scorpion Egg', income: 22000, obtainedAt: 'พร้อมใช้งาน', biome: 'Desert', rarity: 'Mythic', qty: 3, delta: 0, c1: '#fde68a', c2: '#b45309', sym: 'crack' },
-          { name: 'Tiger Egg', income: 28000, obtainedAt: 'พร้อมใช้งาน', biome: 'Jungle', rarity: 'Mythic', qty: 3, delta: 0, c1: '#fed7aa', c2: '#c2410c', sym: 'crack' },
-          { name: 'Orca Egg', income: 38000, obtainedAt: 'พร้อมใช้งาน', biome: 'Abyss Ocean', rarity: 'Mythic', qty: 2, delta: 0, c1: '#cbd5e1', c2: '#0f172a', sym: 'wave' },
-          { name: 'Leviathan Egg', income: 585000, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Cosmic', qty: 2, delta: 0, c1: '#99f6e4', c2: '#1d4ed8', sym: 'wave' },
-          { name: 'Triceratops Egg', income: 2200000, obtainedAt: 'พร้อมใช้งาน', biome: 'Prehistoric', rarity: 'Cosmic', qty: 2, delta: 0, c1: '#c7d2fe', c2: '#4338ca', sym: 'star' },
-          { name: 'Yeti Egg', income: 15000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Snow', rarity: 'Secret', qty: 1, delta: 0, c1: '#e0f2fe', c2: '#7c3aed', sym: 'crack' },
-          { name: 'T-Rex Egg', income: 60000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Prehistoric', rarity: 'Secret', qty: 1, delta: 0, c1: '#bbf7d0', c2: '#701a75', sym: 'crown' },
-          { name: 'Phoenix Egg', income: 500000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Volcano', rarity: 'Eternal', qty: 1, delta: 0, c1: '#fde047', c2: '#ea580c', sym: 'flame' },
-          { name: 'Oni Tiger Egg', income: 800000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Cherry Blossom', rarity: 'Eternal', qty: 1, delta: 0, c1: '#fecdd3', c2: '#0f766e', sym: 'bolt' },
-          { name: 'Unicorn Egg', income: 3500000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Cosmic', rarity: 'Divine', qty: 1, delta: 0, c1: '#f5d0fe', c2: '#eab308', sym: 'star' },
-          { name: 'Kitsune Egg', income: 4000000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Cherry Blossom', rarity: 'Divine', qty: 1, delta: 0, c1: '#fef9c3', c2: '#e11d48', sym: 'crown' },
+          { name: 'Chicken Egg', income: 2, obtainedAt: 'พร้อมใช้งาน', biome: 'Forest', rarity: 'Common', qty: 0, delta: 0, c1: '#fef3c7', c2: '#fbbf24', sym: 'spot' },
+          { name: 'Frog Egg', income: 5, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Common', qty: 0, delta: 0, c1: '#bbf7d0', c2: '#22c55e', sym: 'leaf' },
+          { name: 'Turtle Egg', income: 65, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Rare', qty: 0, delta: 0, c1: '#a7f3d0', c2: '#0d9488', sym: 'wave' },
+          { name: 'Penguin Egg', income: 110, obtainedAt: 'พร้อมใช้งาน', biome: 'Snow', rarity: 'Rare', qty: 0, delta: 0, c1: '#e0f2fe', c2: '#38bdf8', sym: 'wave' },
+          { name: 'Lava Gecko Egg', income: 135, obtainedAt: 'พร้อมใช้งาน', biome: 'Volcano', rarity: 'Rare', qty: 0, delta: 0, c1: '#fed7aa', c2: '#f97316', sym: 'flame' },
+          { name: 'Fox Egg', income: 240, obtainedAt: 'พร้อมใช้งาน', biome: 'Forest', rarity: 'Epic', qty: 0, delta: 0, c1: '#ffedd5', c2: '#ea580c', sym: 'spot' },
+          { name: 'Swordfish Egg', income: 420, obtainedAt: 'พร้อมใช้งาน', biome: 'Abyss Ocean', rarity: 'Epic', qty: 0, delta: 0, c1: '#bae6fd', c2: '#0369a1', sym: 'wave' },
+          { name: 'Crane Egg', income: 580, obtainedAt: 'พร้อมใช้งาน', biome: 'Cherry Blossom', rarity: 'Epic', qty: 0, delta: 0, c1: '#fce7f3', c2: '#ec4899', sym: 'leaf' },
+          { name: 'Axolotl Egg', income: 2800, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Legendary', qty: 0, delta: 0, c1: '#fbcfe8', c2: '#f43f5e', sym: 'wave' },
+          { name: 'Polar Bear Egg', income: 7000, obtainedAt: 'พร้อมใช้งาน', biome: 'Snow', rarity: 'Legendary', qty: 0, delta: 0, c1: '#f0f9ff', c2: '#0284c7', sym: 'crack' },
+          { name: 'Flaming Bull Egg', income: 6200, obtainedAt: 'พร้อมใช้งาน', biome: 'Volcano', rarity: 'Legendary', qty: 0, delta: 0, c1: '#fef08a', c2: '#dc2626', sym: 'flame' },
+          { name: 'Scorpion Egg', income: 22000, obtainedAt: 'พร้อมใช้งาน', biome: 'Desert', rarity: 'Mythic', qty: 0, delta: 0, c1: '#fde68a', c2: '#b45309', sym: 'crack' },
+          { name: 'Tiger Egg', income: 28000, obtainedAt: 'พร้อมใช้งาน', biome: 'Jungle', rarity: 'Mythic', qty: 0, delta: 0, c1: '#fed7aa', c2: '#c2410c', sym: 'crack' },
+          { name: 'Orca Egg', income: 38000, obtainedAt: 'พร้อมใช้งาน', biome: 'Abyss Ocean', rarity: 'Mythic', qty: 0, delta: 0, c1: '#cbd5e1', c2: '#0f172a', sym: 'wave' },
+          { name: 'Leviathan Egg', income: 585000, obtainedAt: 'พร้อมใช้งาน', biome: 'Lake', rarity: 'Cosmic', qty: 0, delta: 0, c1: '#99f6e4', c2: '#1d4ed8', sym: 'wave' },
+          { name: 'Triceratops Egg', income: 2200000, obtainedAt: 'พร้อมใช้งาน', biome: 'Prehistoric', rarity: 'Cosmic', qty: 0, delta: 0, c1: '#c7d2fe', c2: '#4338ca', sym: 'star' },
+          { name: 'Yeti Egg', income: 15000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Snow', rarity: 'Secret', qty: 0, delta: 0, c1: '#e0f2fe', c2: '#7c3aed', sym: 'crack' },
+          { name: 'T-Rex Egg', income: 60000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Prehistoric', rarity: 'Secret', qty: 0, delta: 0, c1: '#bbf7d0', c2: '#701a75', sym: 'crown' },
+          { name: 'Phoenix Egg', income: 500000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Volcano', rarity: 'Eternal', qty: 0, delta: 0, c1: '#fde047', c2: '#ea580c', sym: 'flame' },
+          { name: 'Oni Tiger Egg', income: 800000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Cherry Blossom', rarity: 'Eternal', qty: 0, delta: 0, c1: '#fecdd3', c2: '#0f766e', sym: 'bolt' },
+          { name: 'Unicorn Egg', income: 3500000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Cosmic', rarity: 'Divine', qty: 0, delta: 0, c1: '#f5d0fe', c2: '#eab308', sym: 'star' },
+          { name: 'Kitsune Egg', income: 4000000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Cherry Blossom', rarity: 'Divine', qty: 0, delta: 0, c1: '#fef9c3', c2: '#e11d48', sym: 'crown' },
           // Current Update 17 Christmas Eggs (Dec 2026)
-          { name: 'Christmas Egg', income: 4000000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Christmas World', rarity: 'Eternal', qty: 2, delta: 0, c1: '#bbf7d0', c2: '#dc2626', sym: 'star' },
-          { name: 'Frosted Sovereign Egg', income: 27000000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Christmas World', rarity: 'Divine', qty: 1, delta: 0, c1: '#e0f2fe', c2: '#0284c7', sym: 'crown' }
+          { name: 'Christmas Egg', income: 4000000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Christmas World', rarity: 'Eternal', qty: 0, delta: 0, c1: '#bbf7d0', c2: '#dc2626', sym: 'star' },
+          { name: 'Frosted Sovereign Egg', income: 27000000000, obtainedAt: 'พร้อมใช้งาน', biome: 'Christmas World', rarity: 'Divine', qty: 0, delta: 0, c1: '#e0f2fe', c2: '#0284c7', sym: 'crown' }
         ],
         // Authentic Steal An Egg Gears & Boss Shop Items
         items: [
-          { name: 'Forest Bat', cat: 'Bats', qty: 4, delta: 0, iconType: 'bat', c1: '#bbf7d0', c2: '#15803d' },
-          { name: 'Volcano Bat', cat: 'Bats', qty: 3, delta: 0, iconType: 'bat', c1: '#fdba74', c2: '#dc2626' },
-          { name: 'Cosmic Bat', cat: 'Bats', qty: 2, delta: 0, iconType: 'bat', c1: '#a5b4fc', c2: '#4338ca' },
-          { name: 'Katana', cat: 'Bats', qty: 2, delta: 0, iconType: 'blade', c1: '#fbcfe8', c2: '#be185d' },
-          { name: 'Titan Axe', cat: 'Bats', qty: 1, delta: 0, iconType: 'blade', c1: '#cbd5e1', c2: '#0f172a' },
-          { name: 'Light & Dark Staff', cat: 'Bats', qty: 1, delta: 0, iconType: 'blade', c1: '#fef08a', c2: '#6d28d9' },
-          { name: 'Enchanted Hammer', cat: 'Bats', qty: 1, delta: 0, iconType: 'bat', c1: '#6ee7b7', c2: '#047857' },
-          { name: 'Trap', cat: 'Traps', qty: 12, delta: 0, iconType: 'trap', c1: '#94a3b8', c2: '#334155' },
-          { name: 'Big Trap', cat: 'Traps', qty: 6, delta: 0, iconType: 'trap', c1: '#64748b', c2: '#0f172a' },
-          { name: 'BeeLauncher', cat: 'Traps', qty: 3, delta: 0, iconType: 'ray', c1: '#fde047', c2: '#d97706' },
-          { name: 'Gravity Disruptor', cat: 'Traps', qty: 4, delta: 0, iconType: 'trap', c1: '#7dd3fc', c2: '#4f46e5' },
-          { name: 'Raygun', cat: 'Traps', qty: 2, delta: 0, iconType: 'ray', c1: '#a5f3fc', c2: '#0284c7' },
-          { name: 'Stormglass', cat: 'Traps', qty: 5, delta: 0, iconType: 'gem', c1: '#bae6fd', c2: '#7c3aed' },
-          { name: 'Haunted Rod', cat: 'Rods', qty: 2, delta: 0, iconType: 'rod', c1: '#c4b5fd', c2: '#4c1d95' },
-          { name: 'Alien Rod', cat: 'Rods', qty: 2, delta: 0, iconType: 'rod', c1: '#6ee7b7', c2: '#0284c7' },
-          { name: 'Void Rod', cat: 'Rods', qty: 1, delta: 0, iconType: 'rod', c1: '#818cf8', c2: '#1e1b4b' },
-          { name: 'Kraken Rod', cat: 'Rods', qty: 1, delta: 0, iconType: 'rod', c1: '#38bdf8', c2: '#0c4a6e' },
-          { name: '2x Cash Booster', cat: 'Boosters', qty: 7, delta: 0, iconType: 'potion', c1: '#fef08a', c2: '#ca8a04' },
-          { name: '2x Treadmill Booster', cat: 'Boosters', qty: 5, delta: 0, iconType: 'potion', c1: '#6ee7b7', c2: '#059669' },
-          { name: '1.25x Speed Boost', cat: 'Boosters', qty: 6, delta: 0, iconType: 'potion', c1: '#7dd3fc', c2: '#0284c7' },
-          { name: '10% Mutation Consumable', cat: 'Boosters', qty: 3, delta: 0, iconType: 'potion', c1: '#f0abfc', c2: '#a21caf' },
-          { name: 'Boss Tokens', cat: 'Boosters', qty: 1450, delta: 0, iconType: 'gem', c1: '#fde68a', c2: '#b45309' },
-          { name: 'Void Pearls', cat: 'Boosters', qty: 42, delta: 0, iconType: 'gem', c1: '#c4b5fd', c2: '#312e81' },
+          { name: 'Forest Bat', cat: 'Bats', qty: 0, delta: 0, iconType: 'bat', c1: '#bbf7d0', c2: '#15803d' },
+          { name: 'Volcano Bat', cat: 'Bats', qty: 0, delta: 0, iconType: 'bat', c1: '#fdba74', c2: '#dc2626' },
+          { name: 'Cosmic Bat', cat: 'Bats', qty: 0, delta: 0, iconType: 'bat', c1: '#a5b4fc', c2: '#4338ca' },
+          { name: 'Katana', cat: 'Bats', qty: 0, delta: 0, iconType: 'blade', c1: '#fbcfe8', c2: '#be185d' },
+          { name: 'Titan Axe', cat: 'Bats', qty: 0, delta: 0, iconType: 'blade', c1: '#cbd5e1', c2: '#0f172a' },
+          { name: 'Light & Dark Staff', cat: 'Bats', qty: 0, delta: 0, iconType: 'blade', c1: '#fef08a', c2: '#6d28d9' },
+          { name: 'Enchanted Hammer', cat: 'Bats', qty: 0, delta: 0, iconType: 'bat', c1: '#6ee7b7', c2: '#047857' },
+          { name: 'Trap', cat: 'Traps', qty: 0, delta: 0, iconType: 'trap', c1: '#94a3b8', c2: '#334155' },
+          { name: 'Big Trap', cat: 'Traps', qty: 0, delta: 0, iconType: 'trap', c1: '#64748b', c2: '#0f172a' },
+          { name: 'BeeLauncher', cat: 'Traps', qty: 0, delta: 0, iconType: 'ray', c1: '#fde047', c2: '#d97706' },
+          { name: 'Gravity Disruptor', cat: 'Traps', qty: 0, delta: 0, iconType: 'trap', c1: '#7dd3fc', c2: '#4f46e5' },
+          { name: 'Raygun', cat: 'Traps', qty: 0, delta: 0, iconType: 'ray', c1: '#a5f3fc', c2: '#0284c7' },
+          { name: 'Stormglass', cat: 'Traps', qty: 0, delta: 0, iconType: 'gem', c1: '#bae6fd', c2: '#7c3aed' },
+          { name: 'Haunted Rod', cat: 'Rods', qty: 0, delta: 0, iconType: 'rod', c1: '#c4b5fd', c2: '#4c1d95' },
+          { name: 'Alien Rod', cat: 'Rods', qty: 0, delta: 0, iconType: 'rod', c1: '#6ee7b7', c2: '#0284c7' },
+          { name: 'Void Rod', cat: 'Rods', qty: 0, delta: 0, iconType: 'rod', c1: '#818cf8', c2: '#1e1b4b' },
+          { name: 'Kraken Rod', cat: 'Rods', qty: 0, delta: 0, iconType: 'rod', c1: '#38bdf8', c2: '#0c4a6e' },
+          { name: '2x Cash Booster', cat: 'Boosters', qty: 0, delta: 0, iconType: 'potion', c1: '#fef08a', c2: '#ca8a04' },
+          { name: '2x Treadmill Booster', cat: 'Boosters', qty: 0, delta: 0, iconType: 'potion', c1: '#6ee7b7', c2: '#059669' },
+          { name: '1.25x Speed Boost', cat: 'Boosters', qty: 0, delta: 0, iconType: 'potion', c1: '#7dd3fc', c2: '#0284c7' },
+          { name: '10% Mutation Consumable', cat: 'Boosters', qty: 0, delta: 0, iconType: 'potion', c1: '#f0abfc', c2: '#a21caf' },
+          { name: 'Boss Tokens', cat: 'Boosters', qty: 0, delta: 0, iconType: 'gem', c1: '#fde68a', c2: '#b45309' },
+          { name: 'Void Pearls', cat: 'Boosters', qty: 0, delta: 0, iconType: 'gem', c1: '#c4b5fd', c2: '#312e81' },
           // All Steal An Egg Buffs, Auras & Mutations (Official Wiki Multipliers)
-          { name: 'Cursed Bells', cat: 'Boosters', mult: 'Event Currency', qty: 18500, delta: 0, iconType: 'gem', c1: '#fde047', c2: '#dc2626' },
-          { name: 'Gummy Worms', cat: 'Boosters', mult: 'Quest Item', qty: 20, delta: 0, iconType: 'gem', c1: '#f472b6', c2: '#fb923c' },
-          { name: 'Candy Crystals', cat: 'Boosters', mult: 'Christmas Mines', qty: 120, delta: 0, iconType: 'gem', c1: '#f9a8d4', c2: '#0ea5e9' },
-          { name: 'Pickaxe (Flint)', cat: 'Traps', mult: 'Mining Tool', qty: 1, delta: 0, iconType: 'blade', c1: '#bae6fd', c2: '#0369a1' },
-          { name: 'Candycane Mutation', cat: 'Buffs', mult: 'x3.0 Cash', qty: 2, delta: 0, iconType: 'potion', c1: '#fecdd3', c2: '#dc2626' },
-          { name: 'x4 Admin Treadmill Buff', cat: 'Buffs', mult: 'x4.0 Speed', qty: 1, delta: 0, iconType: 'potion', c1: '#fef08a', c2: '#dc2626' },
-          { name: 'Rainbow Aura', cat: 'Buffs', mult: 'x3.5 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#f472b6', c2: '#38bdf8' },
-          { name: 'Aurora Aura', cat: 'Buffs', mult: 'x3.2 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#6ee7b7', c2: '#6366f1' },
-          { name: 'Frostbite Aura', cat: 'Buffs', mult: 'x3.0 Cash', qty: 3, delta: 0, iconType: 'gem', c1: '#bae6fd', c2: '#0369a1' },
-          { name: 'Parasite Aura', cat: 'Buffs', mult: 'x3.0 Cash', qty: 1, delta: 0, iconType: 'potion', c1: '#a3e635', c2: '#15803d' },
-          { name: 'Wanted Aura', cat: 'Buffs', mult: 'x2.9 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#fde68a', c2: '#92400e' },
-          { name: 'Arctic Aura', cat: 'Buffs', mult: 'x2.8 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#e0f2fe', c2: '#0284c7' },
-          { name: 'Thunderous Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 3, delta: 0, iconType: 'potion', c1: '#fef08a', c2: '#4338ca' },
-          { name: 'Spectral Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#d8b4fe', c2: '#4c1d95' },
-          { name: 'Nitro Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 2, delta: 0, iconType: 'potion', c1: '#67e8f9', c2: '#0f766e' },
-          { name: 'Enchanted Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#86efac', c2: '#7c3aed' },
-          { name: 'Scrambled Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 1, delta: 0, iconType: 'potion', c1: '#a7f3d0', c2: '#047857' },
-          { name: 'Fractured Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#f0abfc', c2: '#701a75' },
-          { name: 'Golden Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 6, delta: 0, iconType: 'gem', c1: '#fef08a', c2: '#ca8a04' },
-          { name: 'Dark Matter Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#818cf8', c2: '#0f172a' },
-          { name: 'Spirit Bloom Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 3, delta: 0, iconType: 'gem', c1: '#6ee7b7', c2: '#ec4899' },
-          { name: 'Abducted Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 2, delta: 0, iconType: 'gem', c1: '#67e8f9', c2: '#4f46e5' },
-          { name: 'Blacklisted Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 1, delta: 0, iconType: 'gem', c1: '#94a3b8', c2: '#0f172a' },
-          { name: 'Bloom Aura', cat: 'Buffs', mult: 'x1.25 Cash', qty: 8, delta: 0, iconType: 'gem', c1: '#fbcfe8', c2: '#e11d48' },
-          { name: 'Silver Aura', cat: 'Buffs', mult: 'x1.2 Cash', qty: 11, delta: 0, iconType: 'gem', c1: '#f1f5f9', c2: '#64748b' }
+          { name: 'Cursed Bells', cat: 'Boosters', mult: 'Event Currency', qty: 0, delta: 0, iconType: 'gem', c1: '#fde047', c2: '#dc2626' },
+          { name: 'Gummy Worms', cat: 'Boosters', mult: 'Quest Item', qty: 0, delta: 0, iconType: 'gem', c1: '#f472b6', c2: '#fb923c' },
+          { name: 'Candy Crystals', cat: 'Boosters', mult: 'Christmas Mines', qty: 0, delta: 0, iconType: 'gem', c1: '#f9a8d4', c2: '#0ea5e9' },
+          { name: 'Pickaxe (Flint)', cat: 'Traps', mult: 'Mining Tool', qty: 0, delta: 0, iconType: 'blade', c1: '#bae6fd', c2: '#0369a1' },
+          { name: 'Candycane Mutation', cat: 'Buffs', mult: 'x3.0 Cash', qty: 0, delta: 0, iconType: 'potion', c1: '#fecdd3', c2: '#dc2626' },
+          { name: 'x4 Admin Treadmill Buff', cat: 'Buffs', mult: 'x4.0 Speed', qty: 0, delta: 0, iconType: 'potion', c1: '#fef08a', c2: '#dc2626' },
+          { name: 'Rainbow Aura', cat: 'Buffs', mult: 'x3.5 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#f472b6', c2: '#38bdf8' },
+          { name: 'Aurora Aura', cat: 'Buffs', mult: 'x3.2 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#6ee7b7', c2: '#6366f1' },
+          { name: 'Frostbite Aura', cat: 'Buffs', mult: 'x3.0 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#bae6fd', c2: '#0369a1' },
+          { name: 'Parasite Aura', cat: 'Buffs', mult: 'x3.0 Cash', qty: 0, delta: 0, iconType: 'potion', c1: '#a3e635', c2: '#15803d' },
+          { name: 'Wanted Aura', cat: 'Buffs', mult: 'x2.9 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#fde68a', c2: '#92400e' },
+          { name: 'Arctic Aura', cat: 'Buffs', mult: 'x2.8 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#e0f2fe', c2: '#0284c7' },
+          { name: 'Thunderous Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 0, delta: 0, iconType: 'potion', c1: '#fef08a', c2: '#4338ca' },
+          { name: 'Spectral Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#d8b4fe', c2: '#4c1d95' },
+          { name: 'Nitro Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 0, delta: 0, iconType: 'potion', c1: '#67e8f9', c2: '#0f766e' },
+          { name: 'Enchanted Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#86efac', c2: '#7c3aed' },
+          { name: 'Scrambled Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 0, delta: 0, iconType: 'potion', c1: '#a7f3d0', c2: '#047857' },
+          { name: 'Fractured Aura', cat: 'Buffs', mult: 'x2.75 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#f0abfc', c2: '#701a75' },
+          { name: 'Golden Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#fef08a', c2: '#ca8a04' },
+          { name: 'Dark Matter Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#818cf8', c2: '#0f172a' },
+          { name: 'Spirit Bloom Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#6ee7b7', c2: '#ec4899' },
+          { name: 'Abducted Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#67e8f9', c2: '#4f46e5' },
+          { name: 'Blacklisted Aura', cat: 'Buffs', mult: 'x2.5 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#94a3b8', c2: '#0f172a' },
+          { name: 'Bloom Aura', cat: 'Buffs', mult: 'x1.25 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#fbcfe8', c2: '#e11d48' },
+          { name: 'Silver Aura', cat: 'Buffs', mult: 'x1.2 Cash', qty: 0, delta: 0, iconType: 'gem', c1: '#f1f5f9', c2: '#64748b' }
         ],
-        accounts: [
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_farmer01', coins: 428500, stolen: 64, runs: 82, items: 54, zone: 'Cosmic', state: 'Running', delta: 'Delta v2.652', status: 'online', lastSync: '2s ago', onlineSinceTs: Date.now() - 1000 * 60 * 145, offlineSinceTs: null, lastHeartbeatTs: Date.now() - 2000, disconnectReason: '' },
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_farmer02', coins: 319200, stolen: 48, runs: 61, items: 41, zone: 'Volcano', state: 'Collecting', delta: 'Delta v2.652', status: 'online', lastSync: '4s ago', onlineSinceTs: Date.now() - 1000 * 60 * 38, offlineSinceTs: null, lastHeartbeatTs: Date.now() - 4000, disconnectReason: '' },
-          { owner: 'other_user_2', pc: 'PC-002', user: 'sky_egg_alt9', coins: 615800, stolen: 91, runs: 109, items: 68, zone: 'Cherry Blossom', state: 'Depositing', delta: 'Delta v2.648', status: 'online', lastSync: '3s ago', onlineSinceTs: Date.now() - 1000 * 60 * 60 * 27, offlineSinceTs: null, lastHeartbeatTs: Date.now() - 3000, disconnectReason: '' },
-          { owner: 'other_user_3', pc: 'PC-003', user: 'delta_runnerX', coins: 198400, stolen: 29, runs: 38, items: 36, zone: 'Abyss Ocean', state: 'Disconnected', delta: 'Delta v2.650', status: 'offline', lastSync: '18m ago', onlineSinceTs: null, offlineSinceTs: Date.now() - 1000 * 60 * 18, lastHeartbeatTs: Date.now() - 1000 * 60 * 18, disconnectReason: 'หลุดจากเซิร์ฟเวอร์ / ไม่ได้รันสคริปต์' }
-        ],
-        events: [
-          { type: 'map', time: new Date().toLocaleTimeString('th-TH', { hour12: false }), msg: 'อัปเดตเฉพาะอีเวนต์และบัพปัจจุบัน (19 ธ.ค. 2026 · Update 17 Christmas World)' },
-          { type: 'run', time: new Date().toLocaleTimeString('th-TH', { hour12: false }), msg: 'sky_egg_alt9 วิ่งครบรอบ #109 ที่ Cherry Blossom (Oni Tiger)' },
-          { type: 'item', time: new Date().toLocaleTimeString('th-TH', { hour12: false }), msg: 'เก็บ Boss Tokens x1,450 และ Void Pearls x42' }
-        ],
+        accounts: [],
+        events: [],
         updatedEggs: new Set(),
         updatedItems: new Set(),
         updatedZones: new Set()
@@ -2087,25 +2070,7 @@
           id: genScriptId(clean),
           endpoint: endpoint || 'https://hkt-worker.nineryoma4.workers.dev/api/sae/ingest'
         };
-        // Seed a dedicated account entry for this PC so its dashboard is immediately interactive
-        const existsAcc = saeState.accounts.some((a) => a.pc === clean);
-        if (!existsAcc) {
-          saeState.accounts.push({
-            owner: state.currentUserName || 'stayyoungforever',
-            pc: clean,
-            user: `${clean.toLowerCase().replace(/[^a-z0-9]/g, '_')}_runner`,
-            coins: 0,
-            stolen: 0,
-            runs: 0,
-            items: 0,
-            zone: 'Forest',
-            state: 'Idle',
-            delta: 'Ready',
-            status: 'online',
-            lastSync: 'just now'
-          });
-          pushLogEvent('map', `สร้าง Dashboard แยกและสคริปต์ใหม่สำหรับ ${clean} (${pcScriptRegistry[clean].id})`);
-        }
+        // Only real accounts reported from live script telemetry will appear here
       } else if (endpoint) {
         pcScriptRegistry[clean].endpoint = endpoint;
       }
@@ -3480,13 +3445,7 @@
     }
 
     function simulateRobloxSync() {
-      const icon = document.getElementById('simulate-sync-icon');
-      if (icon) icon.classList.add('fa-spin');
-      setTimeout(() => {
-        applyTelemetryPayload(buildSimulatedPayload(), 'Sync');
-        if (icon) icon.classList.remove('fa-spin');
-        if (!saeState.autoSync) showToast(t('toast.synced'));
-      }, 220);
+      showToast('ปิดโหมดจำลองแล้ว — แสดงเฉพาะข้อมูลจริงจากสคริปต์');
     }
 
     function stopAutoSync() {
@@ -3498,21 +3457,8 @@
     }
 
     function toggleAutoSync() {
-      if (saeState.autoSync) {
-        stopAutoSync();
-        return;
-      }
-      stopHttpsPolling();
-      const ms = Number(document.getElementById('sync-interval').value || 2000);
-      saeState.autoSync = true;
-      saeState.streamMode = 'sim';
-      updateStreamBadge();
-      applyTelemetryPayload(buildSimulatedPayload(), 'Live');
-      saeState.syncTimer = setInterval(() => {
-        if (state.activeView === 'steal-an-egg') {
-          applyTelemetryPayload(buildSimulatedPayload(), 'Live');
-        }
-      }, ms);
+      stopAutoSync();
+      showToast('ปิดโหมดจำลองแล้ว — ใช้ข้อมูลสดจาก Worker HTTPS เท่านั้น');
     }
 
     function stopHttpsPolling() {
@@ -4984,10 +4930,10 @@ let activeHubGameId = null;
         icon: 'fa-crown',
         grad: 'from-violet-600 to-sky-500',
         kpis: [
-          { key: 'gems', label: 'Gems', value: 185400, icon: 'fa-gem', color: 'bg-sky-100 text-sky-600' },
-          { key: 'ore', label: 'Ore', value: 46200, icon: 'fa-cubes', color: 'bg-amber-100 text-amber-600' },
-          { key: 'crests', label: 'Crest Tokens', value: 1950, icon: 'fa-shield-halved', color: 'bg-violet-100 text-violet-600' },
-          { key: 'online', label: 'บัญชีออนไลน์', value: 2, icon: 'fa-signal', color: 'bg-emerald-100 text-emerald-600' }
+          { key: 'gems', label: 'Gems', value: 0, icon: 'fa-gem', color: 'bg-sky-100 text-sky-600' },
+          { key: 'ore', label: 'Ore', value: 0, icon: 'fa-cubes', color: 'bg-amber-100 text-amber-600' },
+          { key: 'crests', label: 'Crest Tokens', value: 0, icon: 'fa-shield-halved', color: 'bg-violet-100 text-violet-600' },
+          { key: 'online', label: 'บัญชีออนไลน์', value: 0, icon: 'fa-signal', color: 'bg-emerald-100 text-emerald-600' }
         ],
         zonesTitle: 'โหมด & ดันเจี้ยน (Story / Raids / Rush)',
         zones: [
@@ -5021,10 +4967,7 @@ let activeHubGameId = null;
           { name: 'Wheel Guardian', cat: 'Pet', tag: 'Tier 1 Pet', qty: 1 }
         ],
         col1: 'Gems', col2: 'Ore',
-        accounts: [
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_apl_main', area: 'Infinite Mode', stat1: 124800, stat2: 31200, status: 'online', lastSync: '2s ago' },
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_apl_raid', area: 'Gun Devil Raid', stat1: 60600, stat2: 15000, status: 'online', lastSync: '5s ago' }
-        ]
+        accounts: []
       },
       'blox-fruits': {
         title: 'Blox Fruits',
@@ -5032,10 +4975,10 @@ let activeHubGameId = null;
         icon: 'fa-dragon',
         grad: 'from-emerald-600 to-sky-500',
         kpis: [
-          { key: 'beli', label: 'Money (Beli)', value: 28450000, icon: 'fa-coins', color: 'bg-amber-100 text-amber-600' },
-          { key: 'frag', label: 'Fragments', value: 64200, icon: 'fa-gem', color: 'bg-violet-100 text-violet-600' },
-          { key: 'bounty', label: 'Bounty / Honor', value: 4850000, icon: 'fa-skull', color: 'bg-rose-100 text-rose-600' },
-          { key: 'online', label: 'บัญชีออนไลน์', value: 2, icon: 'fa-signal', color: 'bg-emerald-100 text-emerald-600' }
+          { key: 'beli', label: 'Money (Beli)', value: 0, icon: 'fa-coins', color: 'bg-amber-100 text-amber-600' },
+          { key: 'frag', label: 'Fragments', value: 0, icon: 'fa-gem', color: 'bg-violet-100 text-violet-600' },
+          { key: 'bounty', label: 'Bounty / Honor', value: 0, icon: 'fa-skull', color: 'bg-rose-100 text-rose-600' },
+          { key: 'online', label: 'บัญชีออนไลน์', value: 0, icon: 'fa-signal', color: 'bg-emerald-100 text-emerald-600' }
         ],
         zonesTitle: 'ทะเล & เกาะหลัก (First / Second / Third Sea)',
         zones: [
@@ -5069,10 +5012,7 @@ let activeHubGameId = null;
           { name: 'Dark Blade', cat: 'Sword', tag: 'Gamepass', qty: 1 }
         ],
         col1: 'Beli', col2: 'Fragments',
-        accounts: [
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_bf_sea3', area: 'Hydra Island (Sea 3)', stat1: 19200000, stat2: 41800, status: 'online', lastSync: '2s ago' },
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_bf_raid', area: 'Tiki Outpost (Sea 3)', stat1: 9250000, stat2: 22400, status: 'online', lastSync: '4s ago' }
-        ]
+        accounts: []
       },
       'anime-adventures': {
         title: 'Anime Adventures',
@@ -5080,10 +5020,10 @@ let activeHubGameId = null;
         icon: 'fa-wand-sparkles',
         grad: 'from-indigo-700 to-purple-500',
         kpis: [
-          { key: 'gems', label: 'Gems', value: 42600, icon: 'fa-gem', color: 'bg-sky-100 text-sky-600' },
-          { key: 'xp', label: 'XP Food', value: 1840, icon: 'fa-cookie-bite', color: 'bg-amber-100 text-amber-600' },
-          { key: 'contracts', label: 'Assassin Contracts', value: 38, icon: 'fa-scroll', color: 'bg-violet-100 text-violet-600' },
-          { key: 'online', label: 'บัญชีออนไลน์', value: 2, icon: 'fa-signal', color: 'bg-emerald-100 text-emerald-600' }
+          { key: 'gems', label: 'Gems', value: 0, icon: 'fa-gem', color: 'bg-sky-100 text-sky-600' },
+          { key: 'xp', label: 'XP Food', value: 0, icon: 'fa-cookie-bite', color: 'bg-amber-100 text-amber-600' },
+          { key: 'contracts', label: 'Assassin Contracts', value: 0, icon: 'fa-scroll', color: 'bg-violet-100 text-violet-600' },
+          { key: 'online', label: 'บัญชีออนไลน์', value: 0, icon: 'fa-signal', color: 'bg-emerald-100 text-emerald-600' }
         ],
         zonesTitle: 'โหมดการเล่น & อีเวนต์ (Story / Infinite / Contracts)',
         zones: [
@@ -5113,10 +5053,7 @@ let activeHubGameId = null;
           { name: 'Merchant Stock Item', cat: 'Item', tag: 'Travelling Shop', qty: 12 }
         ],
         col1: 'Gems', col2: 'Contracts',
-        accounts: [
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_aa_inf', area: 'Infinite Mode', stat1: 28400, stat2: 24, status: 'online', lastSync: '3s ago' },
-          { owner: 'stayyoungforever', pc: 'PC-001', user: 'hkt_aa_park', area: 'Assassin Contracts', stat1: 14200, stat2: 14, status: 'online', lastSync: '6s ago' }
-        ]
+        accounts: []
       }
     };
 
