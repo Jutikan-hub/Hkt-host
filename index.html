@@ -975,6 +975,21 @@
       </div>
 
       <div class="space-y-4 px-6 py-5">
+        <!-- Map / Game Selector -->
+        <div>
+          <label for="script-game" class="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <i class="fa-solid fa-map text-[10px] text-sky-500"></i>
+            <span>เลือกแมพ / เกม (Map / Game)</span>
+          </label>
+          <select id="script-game"
+            class="w-full cursor-pointer rounded-xl border border-sky-200 bg-sky-50/50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none transition-all focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-200/50">
+            <option value="steal-an-egg">Steal an Egg</option>
+            <option value="anime-paradox">Anime Paradox</option>
+            <option value="blox-fruits">Blox Fruits</option>
+            <option value="anime-adventures">Anime Adventures</option>
+          </select>
+        </div>
+
         <!-- PC Name Input -->
         <div>
           <label for="script-pc" class="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -3570,13 +3585,98 @@
       const executorMode = deltaUniversal ? 'delta_universal' : 'standard';
       const jitterLine = safeMode ? '{2, 6}' : '{0, 0}';
 
+      const gameSel = document.getElementById('script-game');
+      const gameProfiles = {
+        'steal-an-egg': { label: 'Steal an Egg', zone: 'Steal an Egg', coins: '{"Coins", "Cash", "Money", "Coins$"}', runs: '{"Runs", "Steals", "Eggs"}', items: '{"Items"}' },
+        'anime-paradox': { label: 'Anime Paradox', zone: 'Anime Paradox', coins: '{"Gems", "Coins", "Gold"}', runs: '{"Waves", "Wave", "Runs"}', items: '{"Ore", "Items"}' },
+        'blox-fruits': { label: 'Blox Fruits', zone: 'Blox Fruits', coins: '{"Beli", "Money", "Cash"}', runs: '{"Bounty", "Honor", "Level"}', items: '{"Fragments", "Frag"}' },
+        'anime-adventures': { label: 'Anime Adventures', zone: 'Anime Adventures', coins: '{"Gems", "Gold", "Coins"}', runs: '{"Waves", "Wave", "Kills"}', items: '{"Level", "Items"}' }
+      };
+      const selectedGameId = (gameSel && gameProfiles[gameSel.value]) ? gameSel.value : 'steal-an-egg';
+      const gp = gameProfiles[selectedGameId];
+      const activeRoom = (document.getElementById('share-room-input')?.value || localStorage.getItem('hkt_active_room') || 'HKT-MAIN').trim().toUpperCase() || 'HKT-MAIN';
+      const syncSec = Math.max(3, Math.round(syncMs / 1000));
       document.getElementById('script-code').textContent =
-`getgenv().HKT_CONFIG = {
-    PC = "${pcName}", ID = "${scriptId}",
-    MODE = "${executorMode}", SAFE = ${safeMode},
-    SYNC = ${(syncMs / 1000).toFixed(1)}, LIVE = true,
-    URL = "${endpointUrl}"
-} -- JSON: {map,zones,eggs,items,accounts}`;
+`-- HKT.HOST Live Telemetry Sender · ${gp.label}
+getgenv().HKT_CONFIG = {
+    GAME = "${selectedGameId}",
+    GAME_NAME = "${gp.label}",
+    PC = "${pcName}",
+    ID = "${scriptId}",
+    ROOM = "${activeRoom}",
+    URL = "${endpointUrl}",
+    TOKEN = "PUT_YOUR_TELEMETRY_TOKEN_HERE",
+    SYNC = ${syncSec},
+    LIVE = true
+}
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local lp = Players.LocalPlayer
+local req = (syn and syn.request) or http_request or request or (http and http.request)
+if not req then
+    warn("[HKT] Executor does not support HTTP request")
+    return
+end
+
+local function readStat(names)
+    local ls = lp:FindFirstChild("leaderstats")
+    if not ls then return 0 end
+    for _, n in ipairs(names) do
+        local obj = ls:FindFirstChild(n)
+        if obj and tonumber(obj.Value) then return tonumber(obj.Value) end
+    end
+    return 0
+end
+
+local function sendTelemetry()
+    local cfg = getgenv().HKT_CONFIG
+    if not cfg or not cfg.LIVE then return end
+    local payload = {
+        room = cfg.ROOM,
+        pc = cfg.PC,
+        payload = {
+            accounts = {{
+                owner = lp.Name,
+                pc = cfg.PC,
+                user = lp.Name,
+                gameId = cfg.GAME,
+                coins = readStat(${gp.coins}),
+                runs = readStat(${gp.runs}),
+                items = readStat(${gp.items}),
+                zone = "${gp.zone}",
+                state = "Running",
+                status = "online",
+                lastSync = "just now"
+            }}
+        }
+    }
+    local ok, res = pcall(req, {
+        Url = cfg.URL,
+        Method = "POST",
+        Headers = {
+            ["Content-Type"] = "application/json",
+            ["X-HKT-Token"] = cfg.TOKEN
+        },
+        Body = HttpService:JSONEncode(payload)
+    })
+    if ok and res then
+        if res.StatusCode == 200 then
+            print("[HKT] Synced OK (" .. lp.Name .. ")")
+        else
+            warn("[HKT] Failed HTTP " .. tostring(res.StatusCode) .. " — check TOKEN / URL")
+        end
+    else
+        warn("[HKT] Request error: " .. tostring(res))
+    end
+end
+
+task.spawn(function()
+    while getgenv().HKT_CONFIG and getgenv().HKT_CONFIG.LIVE do
+        sendTelemetry()
+        task.wait(getgenv().HKT_CONFIG.SYNC)
+    end
+end)`;
     }
 
     let activeModalUser = null;
@@ -5802,6 +5902,8 @@ let activeHubGameId = null;
         showToast(state.lang === 'th' ? `เปิด Dashboard แยกของ ${pcName} แล้ว` : `Opened dashboard for ${pcName}`);
       });
       document.getElementById('script-pc').addEventListener('input', () => updateScriptPreview(false));
+      const scriptGameSel = document.getElementById('script-game');
+      if (scriptGameSel) scriptGameSel.addEventListener('change', () => updateScriptPreview(false));
       document.getElementById('script-endpoint').addEventListener('input', updateScriptPreview);
       document.getElementById('toggle-delta').addEventListener('change', updateScriptPreview);
       document.getElementById('toggle-safe').addEventListener('change', updateScriptPreview);
