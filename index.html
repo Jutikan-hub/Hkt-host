@@ -2330,19 +2330,25 @@
 
     function ensureAccTimestamps(acc) {
       const now = Date.now();
-      if (!acc.lastHeartbeatTs) acc.lastHeartbeatTs = now;
+      const hb = Number(acc.lastHeartbeatTs || 0);
+      if (!hb) {
+        acc.status = 'offline';
+        acc.state = 'Disconnected';
+        if (!acc.disconnectReason) acc.disconnectReason = 'ยังไม่ได้รันสคริปต์ / รอสัญญาณ';
+        return acc;
+      }
       if (acc.status === 'online') {
         if (!acc.onlineSinceTs) acc.onlineSinceTs = now;
-        if ((now - Number(acc.lastHeartbeatTs)) > OFFLINE_TIMEOUT_MS) {
+        if ((now - hb) > OFFLINE_TIMEOUT_MS) {
           acc.status = 'offline';
           acc.state = 'Disconnected';
-          acc.offlineSinceTs = Number(acc.lastHeartbeatTs);
-          acc.disconnectReason = 'ปิดแอป Roblox / ขาดสัญญาณจากสคริปต์';
+          acc.offlineSinceTs = hb;
+          acc.disconnectReason = 'หลุด / ไม่ได้รันสคริปต์ หรือสคริปต์ไม่ทำงาน';
         } else {
           acc.offlineSinceTs = null;
         }
       } else if (acc.status === 'offline' || acc.status === 'restarting') {
-        if (!acc.offlineSinceTs) acc.offlineSinceTs = acc.lastHeartbeatTs || now;
+        if (!acc.offlineSinceTs) acc.offlineSinceTs = hb || now;
       }
       return acc;
     }
@@ -2399,30 +2405,10 @@
           <strong class="mr-1"><i class="fa-solid fa-bell mr-1"></i>แจ้งเตือนเซิร์ฟเวอร์ (${down.length} บัญชี):</strong>
           ${items}
         </div>
-        <button id="sae-reconnect-all-btn" type="button" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-extrabold text-white hover:bg-emerald-700">
-          <i class="fa-solid fa-plug-circle-check mr-1"></i>เชื่อมต่อกลับทั้งหมด
-        </button>
+        <span class="text-[10px] font-semibold text-rose-700/85">
+          <i class="fa-solid fa-satellite-dish mr-1"></i>เปลี่ยนเป็นออนไลน์อัตโนมัติเมื่อสคริปต์ส่งสัญญาณเท่านั้น
+        </span>
       </div>`;
-      const rcBtn = document.getElementById('sae-reconnect-all-btn');
-      if (rcBtn) {
-        rcBtn.addEventListener('click', () => {
-          const now = Date.now();
-          saeState.accounts.forEach((a) => {
-            if (a.status !== 'online') {
-              a.status = 'online';
-              a.state = 'Running';
-              a.onlineSinceTs = now;
-              a.offlineSinceTs = null;
-              a.lastHeartbeatTs = now;
-              a.disconnectReason = '';
-              a.lastSync = 'just now';
-            }
-          });
-          saeState.events.unshift({ type: 'map', time: new Date().toLocaleTimeString('th-TH', { hour12: false }), msg: 'ทุกบัญชีเชื่อมต่อกลับเข้าเซิร์ฟเวอร์เรียบร้อยแล้ว' });
-          renderStealAnEgg();
-          showToast('เชื่อมต่อทุกบัญชีกลับออนไลน์แล้ว');
-        });
-      }
     }
 
     function escapeHtml(str) {
