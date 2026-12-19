@@ -3490,7 +3490,7 @@
       });
 
       // Egg inventory grid
-      const totalEggIncomePerSec = saeState.eggs.reduce((sum, e) => sum + Number(e.qty || 0) * Number(e.income || getDefaultEggIncome(e.rarity)), 0);
+      const totalEggIncomePerSec = saeState.eggs.reduce((sum, e) => sum + Number(e.qty || 0) * Number(e.income || 0), 0);
       const incBadge = document.getElementById('egg-total-income-text');
       if (incBadge) incBadge.textContent = fmtMoney(totalEggIncomePerSec) + '/s';
       const eggGrid = document.getElementById('egg-inv-grid');
@@ -3885,7 +3885,7 @@
             if (eIn.biome) existing.biome = eIn.biome;
             if (diff > 0) {
               existing.obtainedAt = eIn.obtainedAt || nowStr;
-              const eggUnitInc = existing.income || getDefaultEggIncome(existing.rarity);
+              const eggUnitInc = Number(existing.income || 0);
               saeState.updatedEggs.add(existing.name);
               newRealEggDrops += diff;
               pushLogEvent('egg', `ได้ ${existing.name} +${diff} (x${existing.qty}) · ทำเงิน ${fmtMoney(eggUnitInc * diff)}/s`);
@@ -3893,7 +3893,7 @@
           } else {
             const qty = Math.max(0, Number(eIn.qty ?? eIn.add ?? 1));
             if (qty > 0) {
-              const inc = Number(eIn.income || getDefaultEggIncome(eIn.rarity));
+              const inc = Number(eIn.income ?? eIn.rate ?? 0);
               saeState.eggs.push({
                 name: nm,
                 rarity: eIn.rarity || 'Common',
@@ -4078,7 +4078,7 @@
                 const qty = Math.max(1, Number(e.qty || 1));
                 const rarity = e.rarity || 'Common';
                 const mut = e.mutation || 'Normal';
-                const rate = Number(e.rate || e.income || getDefaultEggIncome(rarity));
+                const rate = Number(e.rate ?? e.income ?? 0);
                 const baseMatch = saeState.eggs.find((x) => x.name.toLowerCase() === String(e.name).toLowerCase());
                 nextMap.set(e.name, (nextMap.get(e.name) || 0) + qty);
                 return {
@@ -4471,11 +4471,20 @@ if not cfgInit.TOKEN or cfgInit.TOKEN == "" or cfgInit.TOKEN == "PUT_YOUR_TELEME
 end
 
 -- แปลงตัวเลขที่เกมจัดรูปแบบ เช่น "$465.9Qa", "34.3T (x1K)", "15.4M", "3.2B", "1.1Qi"
-local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, qa = 1e15, qi = 1e18, sx = 1e21, sp = 1e24 }
+local SUFFIX = {
+    k = 1e3, m = 1e6, b = 1e9, t = 1e12,
+    qa = 1e15, q = 1e15, qi = 1e18,
+    sx = 1e21, sp = 1e24, oc = 1e27, no = 1e30, dc = 1e33
+}
 local function parseNum(v)
-    if type(v) == "number" then return v end
+    if type(v) == "number" then
+        if v ~= v or v == math.huge or v == -math.huge then return nil end
+        return v
+    end
     if type(v) ~= "string" then return nil end
-    local clean = v:gsub("<[^>]->", ""):gsub("%b()", ""):gsub("/s", "")
+    local clean = v:gsub("<[^>]->", ""):gsub("%b()", "")
+    clean = clean:gsub("/%s*[sS][eE][cC][oO][nN][dD]?[sS]?", ""):gsub("/%s*[sS]%f[%A]", "")
+    clean = clean:gsub("[pP][eE][rR]%s*[sS][eE][cC][oO][nN][dD]?[sS]?", "")
     local n, suf = clean:match("[%$%+%-]?%s*([%d,]+%.?%d*)%s*([a-zA-Z]*)")
     if not n then return nil end
     n = n:gsub(",", "")
@@ -4551,6 +4560,44 @@ local KNOWN_MUTATIONS = {
     "Alien", "Silver", "Scrambled", "DarkMatter"
 }
 
+local _adorneeLabelsCache = {}
+local _adorneeCacheAt = 0
+local function getAdorneeLabels(inst)
+    local now = os.clock()
+    if now - _adorneeCacheAt > 1.5 then
+        _adorneeCacheAt = now
+        _adorneeLabelsCache = {}
+        pcall(function()
+            local pg = lp:FindFirstChild("PlayerGui")
+            if not pg then return end
+            for _, g in ipairs(pg:GetDescendants()) do
+                if (g:IsA("BillboardGui") or g:IsA("SurfaceGui")) and g.Adornee then
+                    local ad = g.Adornee
+                    local labels = {}
+                    for _, d in ipairs(g:GetDescendants()) do
+                        if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
+                            table.insert(labels, d)
+                        end
+                    end
+                    if #labels > 0 then
+                        _adorneeLabelsCache[ad] = _adorneeLabelsCache[ad] or {}
+                        for _, lb in ipairs(labels) do table.insert(_adorneeLabelsCache[ad], lb) end
+                        if ad.Parent and ad.Parent:IsA("Model") then
+                            _adorneeLabelsCache[ad.Parent] = _adorneeLabelsCache[ad.Parent] or {}
+                            for _, lb in ipairs(labels) do table.insert(_adorneeLabelsCache[ad.Parent], lb) end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+    local out = {}
+    if _adorneeLabelsCache[inst] then
+        for _, lb in ipairs(_adorneeLabelsCache[inst]) do table.insert(out, lb) end
+    end
+    return out
+end
+
 local function readEggMeta(inst)
     local rarity, mutation, extraBuff, weight, income = "Common", "Normal", "", 0, nil
     if not inst then return rarity, mutation, extraBuff, weight, income end
@@ -4584,16 +4631,30 @@ local function readEggMeta(inst)
     mutation = pickStr({ "Mutation", "Aura", "Variant", "Element", "Prefix" }) or mutation
     extraBuff = pickStr({ "ExtraBuff", "Buff", "Buffs", "Trait", "Traits", "Enchant", "Modifier", "Mutations" }) or extraBuff
     weight = pickNum({ "Weight", "WeightKg", "KG", "Kg", "Mass", "Size" }) or weight
-    income = pickNum({ "Income", "CashPerSec", "MoneyPerSec", "CPS", "PerSec", "Rate", "Earnings", "MPS", "ValuePerSec", "IncomePerSec", "BaseIncome", "CurrentIncome", "Money", "Cash", "Profit" }) or income
+    income = pickNum({
+        "Income", "IncomePerSec", "IncomePerSecond",
+        "CashPerSec", "CashPerSecond",
+        "MoneyPerSec", "MoneyPerSecond",
+        "EarningsPerSec", "EarningsPerSecond", "Earnings",
+        "CPS", "MPS", "Rate", "PerSec", "ValuePerSec",
+        "CurrentIncome", "BaseIncome", "GenerateRate"
+    }) or income
+
+    -- ตรวจ Attributes/ValueBase แบบยืดหยุ่น (ไม่ดึง cost/price/buy/multiplier/weight/id)
     if not income or income <= 0 then
         local function isIncomeKey(k)
             local lk = tostring(k or ""):lower()
-            if lk:find("cost") or lk:find("price") or lk:find("buy") or lk:find("shop") or lk:find("upgrade") or lk:find("multi") or lk:find("chance") or lk:find("weight") then
+            if lk:find("cost") or lk:find("price") or lk:find("buy") or lk:find("sell")
+               or lk:find("shop") or lk:find("upgrade") or lk:find("multi") or lk:find("bonus")
+               or lk:find("chance") or lk:find("weight") or lk:find("kg") or lk:find("mass")
+               or lk:find("size") or lk:find("level") or lk:find("tier") or lk:find("slot")
+               or lk:find("index") or lk:find("percent") or lk == "id" or lk:find("userid") then
                 return false
             end
-            return lk:find("income") or lk:find("persec") or lk:find("persecond") or lk:find("cps") or lk:find("mps")
-                or lk:find("rate") or lk:find("earning") or lk:find("money") or lk:find("cash") or lk:find("profit")
-                or lk:find("revenue") or lk:find("produce")
+            return lk:find("income") or lk:find("persec") or lk:find("persecond")
+                or lk:find("cps") or lk:find("mps") or lk:find("rate")
+                or lk:find("earning") or lk:find("money") or lk:find("cash")
+                or lk:find("profit") or lk:find("revenue") or lk:find("produce")
         end
         pcall(function()
             for k, v in pairs(inst:GetAttributes()) do
@@ -4613,51 +4674,69 @@ local function readEggMeta(inst)
         end)
     end
 
-    -- อ่านเพิ่มเติมจาก BillboardGui / SurfaceGui บนไข่ (และฐานที่วางไข่ถ้ามี)
+    -- อ่านจาก BillboardGui / SurfaceGui ของตัวไข่นี้เท่านั้น (รวม BillboardGui.Adornee ใน PlayerGui; ไม่อ่านข้ามไป Parent)
     pcall(function()
         local buffsFound = {}
         if extraBuff ~= "" then table.insert(buffsFound, extraBuff) end
-        local scanTargets = { inst }
-        if inst.Parent and (inst.Parent:IsA("Model") or inst.Parent:IsA("BasePart")) and inst.Parent.Name:lower() ~= "workspace" then
-            table.insert(scanTargets, inst.Parent)
-        end
         local labels = {}
-        for _, tgt in ipairs(scanTargets) do
-            for _, d in ipairs(tgt:GetDescendants()) do
-                if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
-                    table.insert(labels, d)
-                end
+        for _, d in ipairs(inst:GetDescendants()) do
+            if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
+                table.insert(labels, d)
             end
         end
+        for _, lb in ipairs(getAdorneeLabels(inst)) do
+            table.insert(labels, lb)
+        end
+
+        local bestInc, bestIncPrio = income or 0, income and 4 or 0
         for _, d in ipairs(labels) do
             local clean = d.Text:gsub("<[^>]->", ""):match("^%s*(.-)%s*$")
             local low = clean:lower()
-            -- ค่าทำเงินต่อวินาที เช่น "$1.25M/s", "$1.2M / sec", "+45.3B/s", "12Qa/s"
-            if (income == nil or income == 0) and (low:find("/s") or low:find("/%s*s") or low:find("per sec")) then
-                local part = clean:match("[%$%+]?([%d,%.]+%s*[kKmMbBtTqQaAiIsSpP]*)%s*/%s*[sS]")
-                    or clean:match("[%$%+]?([%d,%.]+%s*[kKmMbBtTqQaAiIsSpP]*)%s*[pP][eE][rR]%s*[sS]")
+            local isBadCtx = low:find("buy") or low:find("sell") or low:find("cost") or low:find("price")
+                or low:find("upgrade") or low:find("shop") or low:find("steal") or low:find("rebirth")
+
+            -- Priority 3: มี /s หรือ /sec หรือ per sec ชัดเจนที่สุด
+            if not isBadCtx and (low:find("/%s*s") or low:find("per%s*s")) then
+                local part = clean:match("[%$%+]?%s*([%d,]+%.?%d*%s*[a-zA-Z]*)%s*/%s*[sS]")
+                    or clean:match("[%$%+]?%s*([%d,]+%.?%d*%s*[a-zA-Z]*)%s*[pP][eE][rR]%s*[sS]")
                 if part then
                     local n = parseNum(part)
-                    if n and n > 0 then income = n end
+                    if n and n > 0 and (bestIncPrio < 3 or n > bestInc) then
+                        bestInc = n
+                        bestIncPrio = 3
+                    end
+                end
+            -- Priority 2: มี $ และไม่ใช่ราคาซื้อ/ขาย/อัปเกรด
+            elseif not isBadCtx and clean:find("%$") and not low:find("kg") and not low:find("%(x%d") then
+                local part = clean:match("%$%s*([%d,]+%.?%d*%s*[a-zA-Z]*)")
+                if part then
+                    local n = parseNum(part)
+                    if n and n > 0 and bestIncPrio < 2 then
+                        bestInc = n
+                        bestIncPrio = 2
+                    end
                 end
             end
-                -- น้ำหนัก เช่น "12.4 kg", "8.25KG"
-                if weight == 0 and low:find("kg") then
-                    local wPart = clean:match("([%d,%.]+)%s*[kK][gG]")
-                    if wPart then
-                        local wn = tonumber((wPart:gsub(",", "")))
-                        if wn and wn > 0 then weight = wn end
+
+            -- น้ำหนัก เช่น "12.4 kg", "8,250.5 KG"
+            if weight == 0 and low:find("kg") then
+                local wPart = clean:match("([%d,]+%.?%d*)%s*[kK][gG]")
+                if wPart then
+                    local wn = tonumber((wPart:gsub(",", "")))
+                    if wn and wn > 0 then weight = wn end
+                end
+            end
+
+            -- ระดับความหายาก
+            if rarity == "Common" then
+                for _, r in ipairs(KNOWN_RARITIES) do
+                    if low:find(r:lower(), 1, true) then
+                        rarity = r
+                        break
                     end
                 end
-                -- ระดับความหายาก
-                if rarity == "Common" then
-                    for _, r in ipairs(KNOWN_RARITIES) do
-                        if low:find(r:lower(), 1, true) then
-                            rarity = r
-                            break
-                        end
-                    end
-                end
+            end
+
             -- บัพ / มิวเทชันที่ติดมา
             for _, m in ipairs(KNOWN_MUTATIONS) do
                 if low:find(m:lower(), 1, true) then
@@ -4668,6 +4747,9 @@ local function readEggMeta(inst)
                     end
                 end
             end
+        end
+        if bestIncPrio > 0 and bestInc > 0 then
+            income = bestInc
         end
         if #buffsFound > 0 then extraBuff = table.concat(buffsFound, ", ") end
     end)
