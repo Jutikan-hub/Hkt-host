@@ -576,11 +576,25 @@
             <span data-i18n="sae.pcTabsLabel">แยก Dashboard ตาม PC</span>
           </span>
           <div id="pc-tabs-bar" class="flex flex-1 flex-wrap items-center gap-1.5"></div>
-          <button id="pc-add-new-btn" type="button"
-            class="flex items-center gap-1.5 rounded-xl border border-dashed border-sky-400 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-100">
-            <i class="fa-solid fa-plus text-[10px]"></i>
-            <span data-i18n="sae.addPc">สร้างสคริปต์ / PC ใหม่</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="pc-reset-btn" type="button"
+              class="flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-100 active:scale-[0.98]"
+              title="รีเซ็ตสถิติและ Script ID ของ PC">
+              <i class="fa-solid fa-rotate-left text-[10px]"></i>
+              <span id="pc-reset-btn-label">รีเซ็ตทั้งหมด</span>
+            </button>
+            <button id="pc-delete-btn" type="button"
+              class="hidden items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 active:scale-[0.98]"
+              title="ลบ PC และบัญชีใน PC ที่เลือก">
+              <i class="fa-solid fa-trash-can text-[10px]"></i>
+              <span id="pc-delete-btn-label">ลบ PC</span>
+            </button>
+            <button id="pc-add-new-btn" type="button"
+              class="flex items-center gap-1.5 rounded-xl border border-dashed border-sky-400 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-100 active:scale-[0.98]">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span data-i18n="sae.addPc">สร้างสคริปต์ / PC ใหม่</span>
+            </button>
+          </div>
         </div>
 
         <!-- Realtime Telemetry Connection Bar (Admin Only) -->
@@ -2236,24 +2250,144 @@
       return [...set].sort((a, b) => a.localeCompare(b));
     }
 
+    function resetPcData(pcName) {
+      const target = pcName || activePcFilter || 'ALL';
+      const isTh = state.lang === 'th';
+      const isAll = target === 'ALL';
+      const msg = isAll
+        ? (isTh ? 'ต้องการรีเซ็ตข้อมูลสถิติทั้งหมดของทุก PC และสร้าง Script ID ใหม่ใช่ไหม?' : 'Reset all stats across all PCs and regenerate Script IDs?')
+        : (isTh ? `ต้องการรีเซ็ตข้อมูลสถิติและสร้าง Script ID ใหม่ของ ${target} ใช่ไหม?` : `Reset stats and regenerate Script ID for ${target}?`);
+      if (!confirm(msg)) return;
+
+      const now = Date.now();
+      let resetCount = 0;
+      const targetAccounts = isAll ? getVisibleAccounts() : getVisibleAccounts().filter((a) => a.pc === target);
+      targetAccounts.forEach((a) => {
+        a.coins = 0;
+        a.runs = 0;
+        a.stolen = 0;
+        a.invEggs = 0;
+        a.eggCount = 0;
+        a.items = 0;
+        a.speed = 0;
+        a.eggList = [];
+        a.itemList = [];
+        a.status = 'offline';
+        a.state = 'Disconnected';
+        a.lastHeartbeatTs = 0;
+        a.lastRemoteHb = 0;
+        a.lastRemoteSeq = 0;
+        a.lastDataSig = undefined;
+        a.hasConnectedOnce = false;
+        a.onlineSinceTs = null;
+        a.offlineSinceTs = now;
+        resetCount++;
+      });
+
+      if (isAll) {
+        if (state.userRole === 'admin') {
+          (saeState.eggs || []).forEach((e) => { e.qty = 0; });
+          (saeState.items || []).forEach((it) => { it.qty = 0; });
+          Object.keys(pcScriptRegistry).forEach((pc) => {
+            pcScriptRegistry[pc].id = genScriptId(pc);
+          });
+        }
+      } else if (pcScriptRegistry[target]) {
+        pcScriptRegistry[target].id = genScriptId(target);
+      }
+
+      saeState.lastCoinsDelta = 0;
+      saeState.lastItemsDelta = 0;
+      renderStealAnEgg();
+      showToast(isAll
+        ? (isTh ? `รีเซ็ตข้อมูลทั้งหมดแล้ว (${resetCount} บัญชี)` : `Reset all PCs (${resetCount} accounts)`)
+        : (isTh ? `รีเซ็ต ${target} แล้ว (${resetCount} บัญชี)` : `Reset ${target} (${resetCount} accounts)`));
+    }
+
+    function deletePcByName(pcName) {
+      const target = (pcName || '').trim();
+      if (!target || target === 'ALL') return;
+      const isTh = state.lang === 'th';
+      const accCount = getVisibleAccounts().filter((a) => a.pc === target).length;
+      const msg = isTh
+        ? `ต้องการลบ ${target} และบัญชีที่ผูกอยู่ (${accCount} บัญชี) ออกจาก Dashboard ใช่ไหม?`
+        : `Delete ${target} and its linked accounts (${accCount}) from the dashboard?`;
+      if (!confirm(msg)) return;
+
+      const removedUsers = new Set();
+      saeState.accounts = saeState.accounts.filter((a) => {
+        const isOwnerMatch = state.userRole === 'admin' || (a.owner || 'stayyoungforever') === state.currentUserName;
+        if (a.pc === target && isOwnerMatch) {
+          if (a.user) removedUsers.add(a.user);
+          return false;
+        }
+        return true;
+      });
+      removedUsers.forEach((u) => {
+        if (!saeState.accounts.some((a) => a.user === u)) {
+          knownAccountUsers.delete(u);
+        }
+      });
+
+      if (state.userRole === 'admin' || !saeState.accounts.some((a) => a.pc === target)) {
+        delete pcScriptRegistry[target];
+      }
+      if (activePcFilter === target) activePcFilter = 'ALL';
+
+      renderStealAnEgg();
+      showToast(isTh ? `ลบ ${target} เรียบร้อยแล้ว` : `Deleted ${target}`);
+    }
+
     function renderPcTabs() {
       const bar = document.getElementById('pc-tabs-bar');
       if (!bar) return;
       const pcs = getKnownPcNames();
+      if (activePcFilter !== 'ALL' && !pcs.includes(activePcFilter)) {
+        activePcFilter = 'ALL';
+      }
       const allActive = activePcFilter === 'ALL';
       let out = `<button type="button" data-pc-tab="ALL" class="pc-tab-btn rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${allActive ? 'bg-sky-500 text-white shadow-sm' : 'border border-sky-200 bg-white text-slate-600 hover:bg-sky-50'}">
         <i class="fa-solid fa-layer-group mr-1 text-[10px]"></i>${state.userRole === 'admin' ? `ทั้งหมด (${pcs.length})` : `บัญชีของฉัน (${pcs.length})`}
       </button>`;
       out += pcs.map((pc) => {
         const active = activePcFilter === pc;
+        const safePc = String(pc).replace(/"/g, '&quot;');
         const scrId = (pcScriptRegistry[pc] && pcScriptRegistry[pc].id) || 'AUTO';
-        return `<button type="button" data-pc-tab="${pc}" class="pc-tab-btn flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${active ? 'bg-slate-900 text-sky-300 shadow-sm' : 'border border-sky-200 bg-white text-slate-700 hover:bg-sky-50'}">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-          <span>${pc}</span>
-          <span class="hidden rounded bg-black/10 px-1 font-mono text-[9px] sm:inline ${active ? 'text-sky-200' : 'text-slate-400'}">${scrId.split('-').pop()}</span>
-        </button>`;
+        return `<div class="inline-flex items-center overflow-hidden rounded-xl transition-all ${active ? 'bg-slate-900 text-sky-300 shadow-sm' : 'border border-sky-200 bg-white text-slate-700 hover:bg-sky-50'}">
+          <button type="button" data-pc-tab="${safePc}" class="pc-tab-btn flex items-center gap-1.5 py-1.5 pl-3 pr-1.5 text-xs font-bold">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span>${pc}</span>
+            <span class="hidden rounded bg-black/10 px-1 font-mono text-[9px] sm:inline ${active ? 'text-sky-200' : 'text-slate-400'}">${scrId.split('-').pop()}</span>
+          </button>
+          <button type="button" data-pc-delete="${safePc}" title="ลบ ${safePc}" aria-label="ลบ ${safePc}"
+            class="flex h-full items-center justify-center px-2 py-1.5 text-[10px] transition-colors ${active ? 'text-rose-300 hover:bg-rose-500/30 hover:text-white' : 'text-slate-400 hover:bg-rose-50 hover:text-rose-600'}">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>`;
       }).join('');
       bar.innerHTML = out;
+
+      // Sync Reset / Delete toolbar buttons with current selection
+      const resetBtn = document.getElementById('pc-reset-btn');
+      const resetLabel = document.getElementById('pc-reset-btn-label');
+      const delBtn = document.getElementById('pc-delete-btn');
+      const delLabel = document.getElementById('pc-delete-btn-label');
+      const isTh = state.lang === 'th';
+      if (resetBtn && resetLabel) {
+        resetLabel.textContent = allActive
+          ? (isTh ? 'รีเซ็ตทั้งหมด' : 'Reset All')
+          : (isTh ? `รีเซ็ต ${activePcFilter}` : `Reset ${activePcFilter}`);
+      }
+      if (delBtn && delLabel) {
+        if (allActive) {
+          delBtn.classList.add('hidden');
+          delBtn.classList.remove('flex');
+        } else {
+          delBtn.classList.remove('hidden');
+          delBtn.classList.add('flex');
+          delLabel.textContent = isTh ? `ลบ ${activePcFilter}` : `Delete ${activePcFilter}`;
+        }
+      }
     }
 
     const state = {
@@ -6798,11 +6932,25 @@ let activeHubGameId = null;
       });
 
       document.getElementById('pc-tabs-bar').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-pc-delete]');
+        if (delBtn) {
+          e.stopPropagation();
+          deletePcByName(delBtn.dataset.pcDelete);
+          return;
+        }
         const btn = e.target.closest('[data-pc-tab]');
         if (!btn) return;
         activePcFilter = btn.dataset.pcTab;
         renderStealAnEgg();
       });
+      const pcResetBtn = document.getElementById('pc-reset-btn');
+      if (pcResetBtn) {
+        pcResetBtn.addEventListener('click', () => resetPcData(activePcFilter));
+      }
+      const pcDeleteBtn = document.getElementById('pc-delete-btn');
+      if (pcDeleteBtn) {
+        pcDeleteBtn.addEventListener('click', () => deletePcByName(activePcFilter));
+      }
       document.getElementById('pc-add-new-btn').addEventListener('click', () => {
         const nextNum = String(getKnownPcNames().length + 1).padStart(3, '0');
         document.getElementById('script-pc').value = `PC-${nextNum}`;
