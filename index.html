@@ -2208,11 +2208,55 @@
     let saeState = createInitialSaeState();
     let saeChannel = null;
     let activePcFilter = 'ALL'; // 'ALL' or specific PC_NAME
+    function loadJsonMap(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+    function saveJsonMap(key, obj) {
+      try { localStorage.setItem(key, JSON.stringify(obj || {})); } catch (_) {}
+    }
+    const deletedPcsMap = loadJsonMap('hkt_deleted_pcs_v1');
+    const deletedAccsMap = loadJsonMap('hkt_deleted_accs_v1');
+    const resetPcsMap = loadJsonMap('hkt_reset_pcs_v1');
+    const resetAccsMap = loadJsonMap('hkt_reset_accs_v1');
+
+    function isTombstoneExpiredByFreshData(tomb, remoteHb, remoteSeq, sig) {
+      if (!tomb) return true;
+      const hb = Number(remoteHb || 0);
+      const seq = Number(remoteSeq || 0);
+      const tombHb = Number(tomb.hb || 0);
+      const tombSeq = Number(tomb.seq || 0);
+      if (hb > 0 && tombHb > 0 && hb > tombHb) return true;
+      if (seq > 0 && tombSeq > 0 && seq > tombSeq) return true;
+      if (tombHb === 0 && tombSeq === 0 && tomb.sig && sig && sig !== tomb.sig) return true;
+      return false;
+    }
+
+    function buildAccountSig(a) {
+      const rawEggArr = Array.isArray(a.eggList) ? a.eggList : (Array.isArray(a.eggs) ? a.eggs : []);
+      return JSON.stringify([
+        Number(a.coins || a.cash || a.money || 0),
+        Number(a.runs || a.steals || 0),
+        Number(a.stolen || 0),
+        Number(a.items || 0),
+        a.zone || 'Steal an Egg',
+        a.state || 'Running',
+        a.speed ?? 0,
+        rawEggArr.length
+      ]);
+    }
+
     const pcScriptRegistry = {
       'PC-001': { id: 'SCR-PC001-A4F1', endpoint: 'https://hkt-worker.nineryoma4.workers.dev/api/sae/ingest' },
       'PC-002': { id: 'SCR-PC002-B8C2', endpoint: 'https://hkt-worker.nineryoma4.workers.dev/api/sae/ingest' },
       'PC-003': { id: 'SCR-PC003-D9E3', endpoint: 'https://hkt-worker.nineryoma4.workers.dev/api/sae/ingest' }
     };
+    Object.keys(deletedPcsMap).forEach((pc) => { delete pcScriptRegistry[pc]; });
 
     function genScriptId(pcName) {
       const clean = (pcName || 'PC001').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'PC';
@@ -2223,6 +2267,8 @@
     function ensurePcExists(pcName, endpoint) {
       const clean = (pcName || '').trim();
       if (!clean) return 'PC-001';
+      if (deletedPcsMap[clean]) { delete deletedPcsMap[clean]; saveJsonMap('hkt_deleted_pcs_v1', deletedPcsMap); }
+      if (resetPcsMap[clean]) { delete resetPcsMap[clean]; saveJsonMap('hkt_reset_pcs_v1', resetPcsMap); }
       if (!pcScriptRegistry[clean]) {
         pcScriptRegistry[clean] = {
           id: genScriptId(clean),
@@ -2263,6 +2309,22 @@
       let resetCount = 0;
       const targetAccounts = isAll ? getVisibleAccounts() : getVisibleAccounts().filter((a) => a.pc === target);
       targetAccounts.forEach((a) => {
+        const tomb = {
+          at: now,
+          hb: Number(a.lastRemoteHb || 0),
+          seq: Number(a.lastRemoteSeq || 0),
+          sig: a.lastDataSig || buildAccountSig(a)
+        };
+        resetAccsMap[a.user] = tomb;
+        if (a.pc) {
+          const prevPcTomb = resetPcsMap[a.pc];
+          resetPcsMap[a.pc] = {
+            at: now,
+            hb: Math.max(tomb.hb, prevPcTomb ? Number(prevPcTomb.hb || 0) : 0),
+            seq: Math.max(tomb.seq, prevPcTomb ? Number(prevPcTomb.seq || 0) : 0),
+            sig: tomb.sig
+          };
+        }
         a.coins = 0;
         a.runs = 0;
         a.stolen = 0;
@@ -2296,6 +2358,12 @@
         pcScriptRegistry[target].id = genScriptId(target);
       }
 
+      if (!isAll && !resetPcsMap[target]) {
+        resetPcsMap[target] = { at: now, hb: 0, seq: 0, sig: '' };
+      }
+      saveJsonMap('hkt_reset_accs_v1', resetAccsMap);
+      saveJsonMap('hkt_reset_pcs_v1', resetPcsMap);
+
       saeState.lastCoinsDelta = 0;
       saeState.lastItemsDelta = 0;
       renderStealAnEgg();
@@ -2314,15 +2382,31 @@
         : `Delete ${target} and its linked accounts (${accCount}) from the dashboard?`;
       if (!confirm(msg)) return;
 
+      const now = Date.now();
+      let maxHb = 0;
+      let maxSeq = 0;
+      let lastSig = '';
       const removedUsers = new Set();
       saeState.accounts = saeState.accounts.filter((a) => {
         const isOwnerMatch = state.userRole === 'admin' || (a.owner || 'stayyoungforever') === state.currentUserName;
         if (a.pc === target && isOwnerMatch) {
-          if (a.user) removedUsers.add(a.user);
+          const hb = Number(a.lastRemoteHb || 0);
+          const seq = Number(a.lastRemoteSeq || 0);
+          const sig = a.lastDataSig || buildAccountSig(a);
+          if (hb > maxHb) maxHb = hb;
+          if (seq > maxSeq) maxSeq = seq;
+          lastSig = sig;
+          if (a.user) {
+            removedUsers.add(a.user);
+            deletedAccsMap[a.user] = { at: now, hb, seq, sig };
+          }
           return false;
         }
         return true;
       });
+      deletedPcsMap[target] = { at: now, hb: maxHb, seq: maxSeq, sig: lastSig };
+      saveJsonMap('hkt_deleted_pcs_v1', deletedPcsMap);
+      saveJsonMap('hkt_deleted_accs_v1', deletedAccsMap);
       removedUsers.forEach((u) => {
         if (!saeState.accounts.some((a) => a.user === u)) {
           knownAccountUsers.delete(u);
@@ -2349,6 +2433,15 @@
         : `Reset stats for account ${target} (${acc.pc || '-'})?`;
       if (!confirm(msg)) return;
 
+      const now = Date.now();
+      resetAccsMap[target] = {
+        at: now,
+        hb: Number(acc.lastRemoteHb || 0),
+        seq: Number(acc.lastRemoteSeq || 0),
+        sig: acc.lastDataSig || buildAccountSig(acc)
+      };
+      saveJsonMap('hkt_reset_accs_v1', resetAccsMap);
+
       acc.coins = 0;
       acc.runs = 0;
       acc.stolen = 0;
@@ -2366,7 +2459,7 @@
       acc.lastDataSig = undefined;
       acc.hasConnectedOnce = false;
       acc.onlineSinceTs = null;
-      acc.offlineSinceTs = Date.now();
+      acc.offlineSinceTs = now;
       saeState.lastCoinsDelta = 0;
       saeState.lastItemsDelta = 0;
 
@@ -2384,6 +2477,14 @@
         ? `ต้องการลบบัญชี ${target} (${acc.pc || '-'}) ออกจาก Dashboard ใช่ไหม?`
         : `Delete account ${target} (${acc.pc || '-'}) from the dashboard?`;
       if (!confirm(msg)) return;
+
+      deletedAccsMap[target] = {
+        at: Date.now(),
+        hb: Number(acc.lastRemoteHb || 0),
+        seq: Number(acc.lastRemoteSeq || 0),
+        sig: acc.lastDataSig || buildAccountSig(acc)
+      };
+      saveJsonMap('hkt_deleted_accs_v1', deletedAccsMap);
 
       saeState.accounts = saeState.accounts.filter((a) => a.user !== target);
       knownAccountUsers.delete(target);
@@ -3671,6 +3772,56 @@
       const nowTs = Date.now();
       const nowStr = new Date(nowTs).toLocaleTimeString('th-TH', { hour12: false });
 
+      // Filter out stale Worker-cached accounts that were deleted or reset by the user
+      let filteredAccounts = undefined;
+      if (Array.isArray(payload.accounts)) {
+        filteredAccounts = [];
+        let tombChanged = false;
+        payload.accounts.forEach((aIn) => {
+          if (!aIn || !aIn.user) return;
+          const accPc = aIn.pc || 'PC-001';
+          const remoteHb = Number(aIn.heartbeat || aIn.updatedAt || aIn.ts || 0);
+          const remoteSeq = Number(aIn.seq || 0);
+          const sig = buildAccountSig(aIn);
+
+          const delPc = deletedPcsMap[accPc];
+          if (delPc) {
+            if (!isTombstoneExpiredByFreshData(delPc, remoteHb, remoteSeq, sig)) return;
+            delete deletedPcsMap[accPc];
+            tombChanged = true;
+          }
+          const delAcc = deletedAccsMap[aIn.user];
+          if (delAcc) {
+            if (!isTombstoneExpiredByFreshData(delAcc, remoteHb, remoteSeq, sig)) return;
+            delete deletedAccsMap[aIn.user];
+            tombChanged = true;
+          }
+          const rstPc = resetPcsMap[accPc];
+          if (rstPc) {
+            if (!isTombstoneExpiredByFreshData(rstPc, remoteHb, remoteSeq, sig)) return;
+            delete resetPcsMap[accPc];
+            tombChanged = true;
+          }
+          const rstAcc = resetAccsMap[aIn.user];
+          if (rstAcc) {
+            if (!isTombstoneExpiredByFreshData(rstAcc, remoteHb, remoteSeq, sig)) return;
+            delete resetAccsMap[aIn.user];
+            tombChanged = true;
+          }
+          filteredAccounts.push(aIn);
+        });
+        if (tombChanged) {
+          saveJsonMap('hkt_deleted_pcs_v1', deletedPcsMap);
+          saveJsonMap('hkt_deleted_accs_v1', deletedAccsMap);
+          saveJsonMap('hkt_reset_pcs_v1', resetPcsMap);
+          saveJsonMap('hkt_reset_accs_v1', resetAccsMap);
+        }
+        // If ALL incoming accounts were stale deleted/reset data, ignore the entire poll silently (no pop-back, no toast)
+        if (payload.accounts.length > 0 && filteredAccounts.length === 0) {
+          return false;
+        }
+      }
+
       if (payload.map && typeof payload.map === 'object') {
         saeState.map = { ...saeState.map, ...payload.map };
         if (payload.map.activeEvent && sourceLabel !== 'HTTPS') {
@@ -3773,8 +3924,8 @@
         }
       }
 
-      if (Array.isArray(payload.accounts)) {
-        payload.accounts.forEach((aIn) => {
+      if (Array.isArray(filteredAccounts)) {
+        filteredAccounts.forEach((aIn) => {
           if (!aIn || !aIn.user) return;
           const accPc = aIn.pc || 'PC-001';
           if (accPc && !pcScriptRegistry[accPc]) {
