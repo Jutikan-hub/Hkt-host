@@ -2338,6 +2338,60 @@
       showToast(isTh ? `ลบ ${target} เรียบร้อยแล้ว` : `Deleted ${target}`);
     }
 
+    function resetAccountByUser(userName) {
+      const target = (userName || '').trim();
+      if (!target) return;
+      const isTh = state.lang === 'th';
+      const acc = saeState.accounts.find((a) => a.user === target);
+      if (!acc) return;
+      const msg = isTh
+        ? `ต้องการรีเซ็ตข้อมูลสถิติของบัญชี ${target} (${acc.pc || '-'}) ใช่ไหม?`
+        : `Reset stats for account ${target} (${acc.pc || '-'})?`;
+      if (!confirm(msg)) return;
+
+      acc.coins = 0;
+      acc.runs = 0;
+      acc.stolen = 0;
+      acc.invEggs = 0;
+      acc.eggCount = 0;
+      acc.items = 0;
+      acc.speed = 0;
+      acc.eggList = [];
+      acc.itemList = [];
+      acc.status = 'offline';
+      acc.state = 'Disconnected';
+      acc.lastHeartbeatTs = 0;
+      acc.lastRemoteHb = 0;
+      acc.lastRemoteSeq = 0;
+      acc.lastDataSig = undefined;
+      acc.hasConnectedOnce = false;
+      acc.onlineSinceTs = null;
+      acc.offlineSinceTs = Date.now();
+      saeState.lastCoinsDelta = 0;
+      saeState.lastItemsDelta = 0;
+
+      renderStealAnEgg();
+      showToast(isTh ? `รีเซ็ตบัญชี ${target} แล้ว` : `Reset account ${target}`);
+    }
+
+    function deleteAccountByUser(userName) {
+      const target = (userName || '').trim();
+      if (!target) return;
+      const isTh = state.lang === 'th';
+      const acc = saeState.accounts.find((a) => a.user === target);
+      if (!acc) return;
+      const msg = isTh
+        ? `ต้องการลบบัญชี ${target} (${acc.pc || '-'}) ออกจาก Dashboard ใช่ไหม?`
+        : `Delete account ${target} (${acc.pc || '-'}) from the dashboard?`;
+      if (!confirm(msg)) return;
+
+      saeState.accounts = saeState.accounts.filter((a) => a.user !== target);
+      knownAccountUsers.delete(target);
+
+      renderStealAnEgg();
+      showToast(isTh ? `ลบบัญชี ${target} เรียบร้อยแล้ว` : `Deleted account ${target}`);
+    }
+
     function renderPcTabs() {
       const bar = document.getElementById('pc-tabs-bar');
       if (!bar) return;
@@ -3467,10 +3521,20 @@
             <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-sky-700">${fmtCompact(acc.stolen || 0)}</td>
             <td class="px-3 py-2.5 text-right text-[11px] font-medium text-slate-500"><span data-live-sync-user="${escapeHtml(acc.user)}">${acc.lastHeartbeatTs ? fmtRelativeTime(acc.lastHeartbeatTs) : (acc.lastSync || '-')}</span></td>
             <td class="rounded-r-2xl px-3 py-2.5 text-center">
-              <button type="button" data-share-game="steal-an-egg" data-share-acc="${escapeHtml(acc.user)}" data-share-pc="${escapeHtml(acc.pc)}" title="แชร์บัญชีนี้แบบ Spectator ให้ลูกค้า"
-                class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 transition-all hover:bg-emerald-600 hover:text-white">
-                <i class="fa-solid fa-eye text-[9px]"></i><span>แชร์</span>
-              </button>
+              <div class="inline-flex items-center justify-center gap-1">
+                <button type="button" data-share-game="steal-an-egg" data-share-acc="${escapeHtml(acc.user)}" data-share-pc="${escapeHtml(acc.pc)}" title="แชร์บัญชีนี้แบบ Spectator ให้ลูกค้า"
+                  class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-extrabold text-emerald-700 transition-all hover:bg-emerald-600 hover:text-white">
+                  <i class="fa-solid fa-eye text-[9px]"></i><span>แชร์</span>
+                </button>
+                <button type="button" data-reset-acc="${escapeHtml(acc.user)}" title="รีเซ็ตสถิติบัญชี ${escapeHtml(acc.user)}" aria-label="รีเซ็ตบัญชี ${escapeHtml(acc.user)}"
+                  class="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] font-extrabold text-amber-700 transition-all hover:bg-amber-500 hover:text-white">
+                  <i class="fa-solid fa-rotate-left text-[9px]"></i><span class="hidden sm:inline">รีเซ็ต</span>
+                </button>
+                <button type="button" data-delete-acc="${escapeHtml(acc.user)}" title="ลบบัญชี ${escapeHtml(acc.user)}" aria-label="ลบบัญชี ${escapeHtml(acc.user)}"
+                  class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-extrabold text-rose-700 transition-all hover:bg-rose-600 hover:text-white">
+                  <i class="fa-solid fa-trash-can text-[9px]"></i><span class="hidden sm:inline">ลบ</span>
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -6579,6 +6643,18 @@ let activeHubGameId = null;
         if (shareBtn) {
           e.stopPropagation();
           openSpectatorShareModal(shareBtn.dataset.shareGame, shareBtn.dataset.shareAcc, shareBtn.dataset.sharePc);
+          return;
+        }
+        const resetBtn = e.target.closest('[data-reset-acc]');
+        if (resetBtn) {
+          e.stopPropagation();
+          resetAccountByUser(resetBtn.dataset.resetAcc);
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-acc]');
+        if (delBtn) {
+          e.stopPropagation();
+          deleteAccountByUser(delBtn.dataset.deleteAcc);
           return;
         }
         const row = e.target.closest('[data-acc-user]');
