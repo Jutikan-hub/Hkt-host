@@ -271,7 +271,7 @@
 
           <!-- Share / Multi-Device Access Button -->
           <button id="share-access-btn" type="button"
-            class="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs font-bold text-emerald-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-100">
+            class="hidden items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs font-bold text-emerald-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-100">
             <i class="fa-solid fa-share-nodes text-xs"></i>
             <span class="hidden md:inline">แชร์ / ข้ามเครื่อง</span>
           </button>
@@ -2407,6 +2407,8 @@
         if (adminBtn) { adminBtn.classList.remove('hidden'); adminBtn.classList.add('flex'); }
         const telBar = document.getElementById('telemetry-connect-bar');
         if (telBar) { telBar.classList.remove('hidden'); telBar.classList.add('flex'); }
+        const shareBtn = document.getElementById('share-access-btn');
+        if (shareBtn) { shareBtn.classList.remove('hidden'); shareBtn.classList.add('flex'); }
       } else {
         if (roleBadge) {
           roleBadge.textContent = 'HOST';
@@ -2415,12 +2417,15 @@
         if (adminBtn) { adminBtn.classList.add('hidden'); adminBtn.classList.remove('flex'); }
         const telBar = document.getElementById('telemetry-connect-bar');
         if (telBar) { telBar.classList.add('hidden'); telBar.classList.remove('flex'); }
+        const shareBtn = document.getElementById('share-access-btn');
+        if (shareBtn) { shareBtn.classList.add('hidden'); shareBtn.classList.remove('flex'); }
       }
       switchView('games');
       applyTranslations();
     }
 
     function returnToGate() {
+      try { localStorage.removeItem('hkt_auth_session_v1'); } catch (_) {}
       const dash = document.getElementById('hkt-dashboard');
       dash.classList.add('hidden');
       dash.classList.remove('flex');
@@ -4389,14 +4394,25 @@
                   'Content-Type': 'application/json',
                   'X-HKT-Token': token
                 },
-                body: JSON.stringify({
-                  brand: state.siteConfig.brand,
-                  discordInvite: state.siteConfig.discordInvite,
-                  footerStatus: state.siteConfig.footerStatus,
-                  logoImg: state.siteConfig.logoImg,
-                  loginImg: state.siteConfig.loginImg,
-                  bgImg: state.siteConfig.bgImg
-                })
+                body: JSON.stringify((() => {
+                  const gameImgs = {};
+                  GAMES.forEach((g) => { if (g.id && g.customImg) gameImgs[g.id] = g.customImg; });
+                  const eggImgs = {};
+                  saeState.eggs.forEach((e) => { if (e.name && e.customImg) eggImgs[e.name] = e.customImg; });
+                  const itemImgs = {};
+                  saeState.items.forEach((it) => { if (it.name && it.customImg) itemImgs[it.name] = it.customImg; });
+                  return {
+                    brand: state.siteConfig.brand,
+                    discordInvite: state.siteConfig.discordInvite,
+                    footerStatus: state.siteConfig.footerStatus,
+                    logoImg: state.siteConfig.logoImg,
+                    loginImg: state.siteConfig.loginImg,
+                    bgImg: state.siteConfig.bgImg,
+                    gameImgs,
+                    eggImgs,
+                    itemImgs
+                  };
+                })())
               });
               if (!res.ok) {
                 const errTxt = await res.text().catch(() => '');
@@ -5552,7 +5568,7 @@ let activeHubGameId = null;
         } else {
           if (scriptBtn) scriptBtn.classList.remove('hidden');
           if (adminBtn && state.userRole === 'admin') adminBtn.classList.remove('hidden');
-          if (shareBtn) shareBtn.classList.remove('hidden');
+          if (shareBtn && state.userRole === 'admin') shareBtn.classList.remove('hidden');
           if (toolsWrap) toolsWrap.classList.remove('hidden');
         }
       };
@@ -5945,15 +5961,56 @@ let activeHubGameId = null;
 
       // === HKT Worker Live Wiring (GitHub Pages Ready) ===
       (function initHktWorkerBridge() {
+        const applyAssetImages = (gameImgs, eggImgs, itemImgs) => {
+          let changed = false;
+          if (gameImgs && typeof gameImgs === 'object') {
+            GAMES.forEach((g) => {
+              if (typeof gameImgs[g.id] === 'string' && gameImgs[g.id]) {
+                g.customImg = gameImgs[g.id];
+                changed = true;
+              }
+            });
+          }
+          if (eggImgs && typeof eggImgs === 'object') {
+            saeState.eggs.forEach((e) => {
+              if (typeof eggImgs[e.name] === 'string' && eggImgs[e.name]) {
+                e.customImg = eggImgs[e.name];
+                changed = true;
+              }
+            });
+          }
+          if (itemImgs && typeof itemImgs === 'object') {
+            saeState.items.forEach((it) => {
+              if (typeof itemImgs[it.name] === 'string' && itemImgs[it.name]) {
+                it.customImg = itemImgs[it.name];
+                changed = true;
+              }
+            });
+          }
+          if (changed) {
+            try { renderGames(); } catch (_) {}
+            try { if (state.activeView === 'steal-an-egg') renderStealAnEgg(); } catch (_) {}
+            try { renderGlobalRecentModal(); } catch (_) {}
+          }
+        };
         try {
           const savedAdmin = JSON.parse(localStorage.getItem('hkt_admin_backup_v1') || 'null');
           if (savedAdmin && savedAdmin.siteConfig) {
             state.siteConfig = { ...state.siteConfig, ...savedAdmin.siteConfig };
             applySiteConfig();
           }
+          if (savedAdmin) {
+            const gMap = {};
+            if (Array.isArray(savedAdmin.games)) savedAdmin.games.forEach((g) => { if (g.id && g.customImg) gMap[g.id] = g.customImg; });
+            const eMap = {};
+            if (Array.isArray(savedAdmin.eggs)) savedAdmin.eggs.forEach((e) => { if (e.name && e.customImg) eMap[e.name] = e.customImg; });
+            const iMap = {};
+            if (Array.isArray(savedAdmin.items)) savedAdmin.items.forEach((it) => { if (it.name && it.customImg) iMap[it.name] = it.customImg; });
+            applyAssetImages(gMap, eMap, iMap);
+          }
         } catch (_) {}
         const WORKER_BASE = 'https://hkt-worker.nineryoma4.workers.dev';
-        // Load shared public site config (logo, login image, background) for ALL visitors
+        // Load shared public site config (logo, login image, background, game/egg/item images) for ALL visitors
         fetch(`${WORKER_BASE}/api/site-config`, { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : null))
           .then((remote) => {
@@ -5963,6 +6020,7 @@ let activeHubGameId = null;
               if (typeof cfg[k] === 'string') state.siteConfig[k] = cfg[k];
             });
             applySiteConfig();
+            applyAssetImages(cfg.gameImgs, cfg.eggImgs, cfg.itemImgs);
             if (state.activeView === 'admin') renderAdminPanel();
           })
           .catch(() => {});
@@ -5996,6 +6054,45 @@ let activeHubGameId = null;
           discordBtn.href = authUrl;
         }
 
+        const SESSION_KEY = 'hkt_auth_session_v1';
+        const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes after page closed/inactive
+        const saveAuthSession = (role, user, rm) => {
+          try {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({
+              role: role === 'admin' ? 'admin' : 'host',
+              user: user || '',
+              room: rm || room,
+              lastActive: Date.now()
+            }));
+          } catch (_) {}
+        };
+        const touchAuthSession = () => {
+          try {
+            const raw = localStorage.getItem(SESSION_KEY);
+            if (!raw) return;
+            const s = JSON.parse(raw);
+            if (!s || !s.role) return;
+            s.lastActive = Date.now();
+            localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+          } catch (_) {}
+        };
+        const startSessionHeartbeat = () => {
+          if (window.__hktSessionHeartbeatStarted) return;
+          window.__hktSessionHeartbeatStarted = true;
+          setInterval(() => {
+            const dash = document.getElementById('hkt-dashboard');
+            if (dash && !dash.classList.contains('hidden')) touchAuthSession();
+          }, 15000);
+          window.addEventListener('pagehide', touchAuthSession);
+          window.addEventListener('beforeunload', touchAuthSession);
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' || document.visibilityState === 'visible') {
+              const dash = document.getElementById('hkt-dashboard');
+              if (dash && !dash.classList.contains('hidden')) touchAuthSession();
+            }
+          });
+        };
+
         const authStatus = params.get('auth');
         if (authStatus === 'ok') {
           const role = params.get('role') === 'admin' ? 'admin' : 'host';
@@ -6004,6 +6101,8 @@ let activeHubGameId = null;
             state.currentUserName = user;
             try { localStorage.setItem('hkt_user_name', user); } catch (_) {}
           }
+          saveAuthSession(role, user, room);
+          startSessionHeartbeat();
           // Remove sensitive session token from address bar immediately
           const nextHash = room !== 'HKT-MAIN' ? `#room=${encodeURIComponent(room)}` : '';
           try {
@@ -6024,6 +6123,27 @@ let activeHubGameId = null;
             telInput.value = liveUrl;
             try { toggleHttpsConnect(); } catch (_) {}
           }
+        } else if (!authStatus) {
+          // Restore saved login if tab wasn't closed for more than 30 minutes
+          try {
+            const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+            if (saved && saved.role && Number(saved.lastActive) > 0) {
+              if (Date.now() - Number(saved.lastActive) <= SESSION_TTL_MS) {
+                if (saved.user) state.currentUserName = saved.user;
+                saveAuthSession(saved.role, saved.user || '', saved.room || room);
+                startSessionHeartbeat();
+                enterDashboard(saved.role);
+                const gameParam = params.get('game');
+                if (gameParam === 'steal-an-egg') switchView('steal-an-egg');
+                if (telInput && saeState.streamMode !== 'https') {
+                  telInput.value = liveUrl;
+                  try { toggleHttpsConnect(); } catch (_) {}
+                }
+              } else {
+                localStorage.removeItem(SESSION_KEY);
+              }
+            }
+          } catch (_) {}
         } else if (authStatus === 'error') {
           const reason = params.get('reason') || 'unknown';
           const deniedBox = document.getElementById('gate-denied-box');
