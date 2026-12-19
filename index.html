@@ -618,9 +618,10 @@
               <span data-i18n="sae.interval">ความถี่</span>
               <select id="sync-interval"
                 class="cursor-pointer rounded-lg border border-sky-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 outline-none focus:border-sky-400">
-                <option value="1000">1s</option>
-                <option value="2000" selected>2s</option>
                 <option value="5000">5s</option>
+                <option value="10000" selected>10s</option>
+                <option value="30000">30s</option>
+                <option value="60000">60s</option>
               </select>
             </label>
             <span class="hidden h-4 w-px bg-sky-200 sm:block"></span>
@@ -2608,7 +2609,7 @@
       return `${secs} วินาที`;
     }
 
-    const OFFLINE_TIMEOUT_MS = 35000; // 35s without new script heartbeat => Offline (prevents flicker while running)
+    const OFFLINE_TIMEOUT_MS = 150000; // 150s without new script heartbeat => Offline (matches KV-friendly SYNC/HEARTBEAT)
 
     function isAccReallyOnline(acc, now = Date.now()) {
       if (!acc || acc.status === 'offline' || acc.status === 'restarting') return false;
@@ -4389,11 +4390,11 @@
       const selectedGameId = (gameSel && gameProfiles[gameSel.value]) ? gameSel.value : 'steal-an-egg';
       const gp = gameProfiles[selectedGameId];
       const activeRoom = (document.getElementById('share-room-input')?.value || localStorage.getItem('hkt_active_room') || 'HKT-MAIN').trim().toUpperCase() || 'HKT-MAIN';
-      const syncSec = Math.max(2, Math.round(syncMs / 1000));
+      const syncSec = Math.max(30, Math.round(syncMs / 1000));
 
       document.getElementById('script-code').textContent =
 `-- HKT.HOST Live Realtime Telemetry · ${gp.label}
--- ดึงข้อมูลเฉพาะไอดีที่รันสคริปต์ (LocalPlayer) + เสียง & แจ้งเตือนสำเร็จ/ไม่สำเร็จ
+-- ดึงข้อมูลเฉพาะไอดีที่รันสคริปต์ (LocalPlayer) + โหมดประหยัดโควตา Cloudflare KV
 getgenv().HKT_CONFIG = {
     GAME = "${selectedGameId}",
     GAME_NAME = "${gp.label}",
@@ -4404,6 +4405,7 @@ getgenv().HKT_CONFIG = {
     URL = "${endpointUrl}",
     TOKEN = "${finalToken.replace(/"/g, '')}",
     SYNC = ${syncSec},
+    HEARTBEAT = 90, -- ส่งยืนยันออนไลน์ทุก 90 วิ เมื่อค่าไม่เปลี่ยน (ลด KV Write)
     SOUND = ${soundOn ? 'true' : 'false'},
     NOTIFY = ${notifyOn ? 'true' : 'false'},
     LIVE = true
@@ -5118,6 +5120,15 @@ local function sendTelemetry()
         }
     }
 
+    -- โหมดประหยัดโควตา Cloudflare KV: ข้ามการส่งซ้ำถ้าค่าไม่เปลี่ยนและยังไม่ครบเวลา HEARTBEAT
+    local curSig = string.format("%s|%s|%s|%s|%s|%s|%s|%s",
+        tostring(coins), tostring(runs), tostring(eggCount), tostring(sessionStolen),
+        tostring(itemCount), tostring(speed), tostring(zoneName), tostring(pState))
+    local hbInterval = tonumber(cfg.HEARTBEAT) or 90
+    if lastStatus == "ok" and curSig == _G.__hktLastSig and (os.time() - (_G.__hktLastSentAt or 0)) < hbInterval then
+        return
+    end
+
     local ok, res = pcall(req, {
         Url = cfg.URL,
         Method = "POST",
@@ -5130,6 +5141,8 @@ local function sendTelemetry()
 
     if ok and res and (res.StatusCode == 200 or res.StatusCode == 201 or res.StatusCode == 204) then
         failStreak = 0
+        _G.__hktLastSig = curSig
+        _G.__hktLastSentAt = os.time()
         if lastStatus ~= "ok" then
             playSound("ok")
             notify(
@@ -5146,8 +5159,12 @@ local function sendTelemetry()
         lastStatus = "ok"
     else
         failStreak = failStreak + 1
+        local code = (ok and res) and tonumber(res.StatusCode) or 0
         local reason = (ok and res) and ("HTTP " .. tostring(res.StatusCode)) or tostring(res)
-        if lastStatus ~= "err" then
+        if code == 429 then
+            warn("[HKT] HTTP 429 — พักการส่ง 120 วินาทีเพื่อป้องกันโควตา Cloudflare KV เต็ม")
+            task.wait(120)
+        elseif lastStatus ~= "err" then
             playSound("err")
             notify("HKT.HOST ส่งข้อมูลไม่สำเร็จ ❌", reason .. " — เช็ก TOKEN / URL", 7)
         end
@@ -5160,7 +5177,7 @@ notify("HKT.HOST กำลังเริ่มทำงาน...", "กำล�
 task.spawn(function()
     while getgenv().HKT_CONFIG and getgenv().HKT_CONFIG.LIVE do
         sendTelemetry()
-        task.wait(getgenv().HKT_CONFIG.SYNC)
+        task.wait(math.max(15, tonumber(getgenv().HKT_CONFIG.SYNC) or 30))
     end
 end)`;
     }
