@@ -3530,8 +3530,11 @@
             <div class="w-full truncate text-xs font-extrabold text-slate-800">${egg.name}</div>
             ${egg.biome ? `<div class="text-[10px] font-semibold text-slate-400">${egg.biome}</div>` : ''}
             <span class="mt-1 rounded-full ${st.bg} px-2 py-0.5 text-[10px] font-bold ${st.text}">${egg.rarity}</span>
-            <div class="mt-1.5 text-sm font-extrabold tabular-nums text-sky-700">x${Number(egg.qty || 0).toLocaleString()}</div>
-            <div class="mt-1 text-[10px] font-extrabold text-emerald-600">${fmtMoney((egg.income || getDefaultEggIncome(egg.rarity)) * Number(egg.qty || 0))}/s</div>
+            ${(egg.mutation && egg.mutation !== 'Normal') ? `<span class="mt-1 rounded-full bg-fuchsia-100 px-2 py-0.5 text-[9px] font-extrabold text-fuchsia-700 ring-1 ring-fuchsia-200">${escapeHtml(egg.mutation)}</span>` : ''}
+            ${egg.extraBuff ? `<span class="mt-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-700">${escapeHtml(egg.extraBuff)}</span>` : ''}
+            ${Number(egg.weight || 0) > 0 ? `<div class="mt-1 text-[10px] font-bold text-slate-600">น้ำหนัก ${Number(egg.weight).toLocaleString(undefined, { maximumFractionDigits: 2 })} kg</div>` : ''}
+            <div class="mt-1 text-sm font-extrabold tabular-nums text-sky-700">x${Number(egg.qty || 0).toLocaleString()}</div>
+            <div class="mt-0.5 text-[10px] font-extrabold text-emerald-600">${fmtMoney((egg.income || getDefaultEggIncome(egg.rarity)) * Number(egg.qty || 0))}/s</div>
             <div class="text-[9px] font-semibold text-slate-400">${fmtMoney(egg.income || getDefaultEggIncome(egg.rarity))}/s · ${egg.obtainedAt || '-'}</div>
           </div>
         `;
@@ -3844,18 +3847,40 @@
         });
       }
 
-      if (Array.isArray(payload.eggs)) {
-        payload.eggs.forEach((eIn) => {
+      const incomingEggs = (Array.isArray(payload.eggs) && payload.eggs.length > 0)
+        ? payload.eggs
+        : (Array.isArray(filteredAccounts)
+          ? filteredAccounts.flatMap((a) => (Array.isArray(a.eggList) ? a.eggList : (Array.isArray(a.eggs) ? a.eggs : [])))
+          : []);
+      if (incomingEggs.length > 0) {
+        const isLiveEggSnapshot = !incomingEggs.some((x) => x && x.add != null);
+        const mergedEggMap = new Map();
+        incomingEggs.forEach((eIn) => {
           if (!eIn || !eIn.name) return;
-          const existing = saeState.eggs.find((e) => e.name === eIn.name);
+          const nm = String(eIn.name).trim();
+          if (!nm) return;
+          const prev = mergedEggMap.get(nm);
+          const q = Number(eIn.qty ?? eIn.add ?? 1);
+          if (prev) {
+            prev.qty += q;
+            if (eIn.add != null) prev.add = (prev.add || 0) + Number(eIn.add);
+          } else {
+            mergedEggMap.set(nm, { ...eIn, name: nm, qty: q });
+          }
+        });
+        mergedEggMap.forEach((eIn, nm) => {
+          const existing = saeState.eggs.find((e) => e.name.toLowerCase() === nm.toLowerCase());
           if (existing) {
             const prev = Number(existing.qty || 0);
-            const next = eIn.add != null ? prev + Number(eIn.add) : Number(eIn.qty ?? prev);
+            const next = eIn.add != null ? prev + Number(eIn.add) : Math.max(0, Number(eIn.qty ?? prev));
             const diff = Math.max(0, next - prev);
             existing.delta = diff;
             existing.qty = next;
             if (eIn.rarity) existing.rarity = eIn.rarity;
-            if (eIn.income != null) existing.income = Number(eIn.income);
+            if (eIn.income != null || eIn.rate != null) existing.income = Number(eIn.income ?? eIn.rate);
+            if (eIn.weight != null && Number(eIn.weight) > 0) existing.weight = Number(eIn.weight);
+            if (eIn.mutation) existing.mutation = eIn.mutation;
+            if (eIn.extraBuff !== undefined) existing.extraBuff = eIn.extraBuff;
             if (eIn.biome) existing.biome = eIn.biome;
             if (diff > 0) {
               existing.obtainedAt = eIn.obtainedAt || nowStr;
@@ -3865,22 +3890,36 @@
               pushLogEvent('egg', `ได้ ${existing.name} +${diff} (x${existing.qty}) · ทำเงิน ${fmtMoney(eggUnitInc * diff)}/s`);
             }
           } else {
-            const qty = Number(eIn.qty ?? eIn.add ?? 1);
-            const inc = Number(eIn.income || getDefaultEggIncome(eIn.rarity));
-            saeState.eggs.push({
-              name: eIn.name,
-              rarity: eIn.rarity || 'Common',
-              biome: eIn.biome || 'In-Game',
-              income: inc,
-              obtainedAt: eIn.obtainedAt || nowStr,
-              qty,
-              delta: qty
-            });
-            saeState.updatedEggs.add(eIn.name);
-            newRealEggDrops += qty;
-            pushLogEvent('egg', `ค้นพบไข่ใหม่ ${eIn.name} x${qty} · ทำเงิน ${fmtMoney(inc * qty)}/s`);
+            const qty = Math.max(0, Number(eIn.qty ?? eIn.add ?? 1));
+            if (qty > 0) {
+              const inc = Number(eIn.income || getDefaultEggIncome(eIn.rarity));
+              saeState.eggs.push({
+                name: nm,
+                rarity: eIn.rarity || 'Common',
+                biome: eIn.biome || 'In-Game',
+                mutation: eIn.mutation || 'Normal',
+                extraBuff: eIn.extraBuff || '',
+                weight: Number(eIn.weight || 0),
+                income: inc,
+                obtainedAt: eIn.obtainedAt || nowStr,
+                qty,
+                delta: qty
+              });
+              saeState.updatedEggs.add(nm);
+              newRealEggDrops += qty;
+              pushLogEvent('egg', `ค้นพบไข่ใหม่ ${nm} x${qty} · ทำเงิน ${fmtMoney(inc * qty)}/s`);
+            }
           }
         });
+        if (isLiveEggSnapshot) {
+          saeState.eggs.forEach((egg) => {
+            const found = [...mergedEggMap.keys()].some((k) => k.toLowerCase() === egg.name.toLowerCase());
+            if (!found) {
+              egg.qty = 0;
+              egg.delta = 0;
+            }
+          });
+        }
       }
 
       if (Array.isArray(payload.items)) {
@@ -4497,25 +4536,130 @@ local function classifyItem(name)
 end
 
 local function isEggName(name)
-    return tostring(name):lower():find("egg", 1, true) ~= nil
+    local low = tostring(name or ""):lower()
+    return low:find("egg", 1, true) ~= nil or low:find("ไข่", 1, true) ~= nil
+end
+
+local KNOWN_RARITIES = { "Divine", "Eternal", "Secret", "Cosmic", "Mythic", "Legendary", "Epic", "Rare", "Common" }
+local KNOWN_MUTATIONS = {
+    "Dark Matter", "Spirit Bloom", "Rainbow", "Golden", "Gold", "Diamond", "Emerald", "Ruby",
+    "Aurora", "Frostbite", "Arctic", "Wanted", "Blacklisted", "Thunderous", "Copper", "Abducted",
+    "Galaxy", "Cosmic", "Radioactive", "Frozen", "Lava", "Shadow", "Crystal", "Neon", "Glitch",
+    "Electric", "Celestial", "Void", "Shiny", "Bloodmoon", "Haunted", "Candy", "Plasma"
+}
+
+local function readEggMeta(inst)
+    local rarity, mutation, extraBuff, weight, income = "Common", "Normal", "", 0, nil
+    if not inst then return rarity, mutation, extraBuff, weight, income end
+
+    local function pickStr(keys)
+        for _, k in ipairs(keys) do
+            local a = inst:GetAttribute(k)
+            if a ~= nil and tostring(a) ~= "" then return tostring(a) end
+            local c = inst:FindFirstChild(k)
+            if c and c:IsA("ValueBase") and tostring(c.Value) ~= "" then return tostring(c.Value) end
+        end
+        return nil
+    end
+    local function pickNum(keys)
+        for _, k in ipairs(keys) do
+            local a = inst:GetAttribute(k)
+            if a ~= nil then
+                local n = parseNum(a)
+                if n and n > 0 then return n end
+            end
+            local c = inst:FindFirstChild(k)
+            if c and c:IsA("ValueBase") then
+                local n = parseNum(c.Value)
+                if n and n > 0 then return n end
+            end
+        end
+        return nil
+    end
+
+    rarity = pickStr({ "Rarity", "Tier", "Grade" }) or rarity
+    mutation = pickStr({ "Mutation", "Aura", "Variant", "Element", "Prefix" }) or mutation
+    extraBuff = pickStr({ "ExtraBuff", "Buff", "Buffs", "Trait", "Traits", "Enchant", "Modifier", "Mutations" }) or extraBuff
+    weight = pickNum({ "Weight", "WeightKg", "KG", "Kg", "Mass", "Size" }) or weight
+    income = pickNum({ "Income", "CashPerSec", "MoneyPerSec", "CPS", "PerSec", "Rate", "Earnings", "MPS", "ValuePerSec", "IncomePerSec" }) or income
+
+    -- อ่านเพิ่มเติมจาก BillboardGui / SurfaceGui ที่ติดอยู่บนไข่ (แม่นยำกับค่าที่โชว์จริงในเกม)
+    pcall(function()
+        local buffsFound = {}
+        if extraBuff ~= "" then table.insert(buffsFound, extraBuff) end
+        for _, d in ipairs(inst:GetDescendants()) do
+            if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
+                local clean = d.Text:gsub("<[^>]->", ""):match("^%s*(.-)%s*$")
+                local low = clean:lower()
+                -- ค่าทำเงินต่อวินาที เช่น "$1.25M/s", "45.3B/s", "12Qa/s"
+                if (income == nil or income == 0) and (low:find("/s") or low:find("per sec")) then
+                    local part = clean:match("[%$]?([%d,%.]+%s*[kKmMbBtTqQaAiIsSpP]*)%s*/[sS]")
+                    if part then
+                        local n = parseNum(part)
+                        if n and n > 0 then income = n end
+                    end
+                end
+                -- น้ำหนัก เช่น "12.4 kg", "8.25KG"
+                if weight == 0 and low:find("kg") then
+                    local wPart = clean:match("([%d,%.]+)%s*[kK][gG]")
+                    if wPart then
+                        local wn = tonumber((wPart:gsub(",", "")))
+                        if wn and wn > 0 then weight = wn end
+                    end
+                end
+                -- ระดับความหายาก
+                if rarity == "Common" then
+                    for _, r in ipairs(KNOWN_RARITIES) do
+                        if low:find(r:lower(), 1, true) then
+                            rarity = r
+                            break
+                        end
+                    end
+                end
+                -- บัพ / มิวเทชันที่ติดมา
+                for _, m in ipairs(KNOWN_MUTATIONS) do
+                    if low:find(m:lower(), 1, true) then
+                        if mutation == "Normal" then
+                            mutation = m
+                        elseif m ~= mutation and not table.find(buffsFound, m) then
+                            table.insert(buffsFound, m)
+                        end
+                    end
+                end
+            end
+        end
+        if #buffsFound > 0 then extraBuff = table.concat(buffsFound, ", ") end
+    end)
+
+    return rarity, mutation, extraBuff, tonumber(weight) or 0, income and tonumber(income) or nil
 end
 
 -- สแกนไข่และไอเทมเฉพาะของไอดีที่รันสคริปต์ (LocalPlayer)
 local function scanEggsAndItems()
     local eggMap, itemMap = {}, {}
-    local function addEgg(name, qty, rarity, mutation, weight, status, income)
+    local function addEgg(name, qty, rarity, mutation, weight, status, income, extraBuff)
         if not name or name == "" then return end
-        local key = name .. "|" .. (mutation or "Normal")
+        local key = name .. "|" .. (mutation or "Normal") .. "|" .. (extraBuff or "")
         if not eggMap[key] then
             eggMap[key] = {
                 name = name,
                 rarity = rarity or "Common",
                 mutation = mutation or "Normal",
+                extraBuff = extraBuff or "",
                 weight = tonumber(weight) or 0,
                 status = status or "ในกระเป๋า",
                 income = tonumber(income) or nil,
+                rate = tonumber(income) or nil,
                 qty = 0
             }
+        else
+            if income and (not eggMap[key].income or tonumber(income) > eggMap[key].income) then
+                eggMap[key].income = tonumber(income)
+                eggMap[key].rate = tonumber(income)
+            end
+            if weight and tonumber(weight) > (eggMap[key].weight or 0) then
+                eggMap[key].weight = tonumber(weight)
+            end
         end
         eggMap[key].qty = eggMap[key].qty + (tonumber(qty) or 1)
     end
@@ -4537,18 +4681,61 @@ local function scanEggsAndItems()
         itemMap[name].qty = itemMap[name].qty + q
     end
 
-    local function inspectInst(inst, statusHint)
+    local QTY_KEYS = { "Quantity", "Qty", "Amount", "Count", "Stacks", "Stack", "Owned", "Charges", "Uses", "Total", "Number", "Value", "Level" }
+    local function readInstQty(inst)
+        if not inst then return 1 end
+        if inst:IsA("ValueBase") then
+            local v = parseNum(inst.Value)
+            if v and v > 0 then return v end
+        end
+        for _, k in ipairs(QTY_KEYS) do
+            local attr = inst:GetAttribute(k)
+            if attr ~= nil then
+                local n = parseNum(attr)
+                if n and n > 0 then return n end
+            end
+        end
+        for _, k in ipairs(QTY_KEYS) do
+            local ch = inst:FindFirstChild(k)
+            if ch and ch:IsA("ValueBase") then
+                local n = parseNum(ch.Value)
+                if n and n > 0 then return n end
+            end
+        end
+        local nm = tostring(inst.Name or "")
+        local fromName = nm:match("[xX](%d+)") or nm:match("(%d+)[xX]%s*$") or nm:match("%((%d+)%)")
+        if fromName then
+            local n = tonumber(fromName)
+            if n and n > 0 then return n end
+        end
+        if inst:IsA("Folder") or inst:IsA("Configuration") then
+            local childCount = 0
+            for _, ch in ipairs(inst:GetChildren()) do
+                if not ch:IsA("ValueBase") and not ch:IsA("Script") and not ch:IsA("LocalScript") then
+                    childCount = childCount + 1
+                end
+            end
+            if childCount > 0 then return childCount end
+        end
+        return 1
+    end
+
+    local function hasEggAttrs(inst)
+        return inst:GetAttribute("CashPerSec") ~= nil
+            or inst:GetAttribute("MoneyPerSec") ~= nil
+            or inst:GetAttribute("Income") ~= nil
+            or inst:GetAttribute("Weight") ~= nil
+            or inst:GetAttribute("Mutation") ~= nil
+    end
+
+    local function inspectInst(inst, statusHint, forceEgg)
         local nm = inst.Name
-        if isEggName(nm) then
-            local rarity = inst:GetAttribute("Rarity") or (inst:FindFirstChild("Rarity") and tostring(inst.Rarity.Value)) or "Common"
-            local mut = inst:GetAttribute("Mutation") or inst:GetAttribute("Aura") or (inst:FindFirstChild("Mutation") and tostring(inst.Mutation.Value)) or "Normal"
-            local weight = inst:GetAttribute("Weight") or (inst:FindFirstChild("Weight") and tonumber(inst.Weight.Value)) or 0
-            local inc = inst:GetAttribute("Income") or inst:GetAttribute("CashPerSec") or (inst:FindFirstChild("Income") and tonumber(inst.Income.Value)) or nil
-            local qty = inst:GetAttribute("Quantity") or inst:GetAttribute("Amount") or inst:GetAttribute("Count") or (inst:IsA("ValueBase") and parseNum(inst.Value)) or 1
-            addEgg(nm, qty, tostring(rarity), tostring(mut), weight, statusHint, inc)
+        if forceEgg or isEggName(nm) or hasEggAttrs(inst) then
+            local rarity, mut, extraBuff, weight, inc = readEggMeta(inst)
+            local qty = readInstQty(inst)
+            addEgg(nm, qty, rarity, mut, weight, statusHint, inc, extraBuff)
         elseif inst:IsA("Tool") then
-            local qty = inst:GetAttribute("Quantity") or inst:GetAttribute("Amount") or 1
-            addItem(nm, qty)
+            addItem(nm, readInstQty(inst))
         end
     end
 
@@ -4566,22 +4753,46 @@ local function scanEggsAndItems()
         end
     end)
 
-    -- โฟลเดอร์คลังไข่ / ไอเทมใน LocalPlayer
-    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "BaseEggs", "Collection", "Hatchery", "Pets", "Storage", "Items", "OwnedItems", "Gears", "Rods", "Tools", "Boosters", "Buffs", "Auras", "Potions", "ActiveBuffs" }
-    for _, fn in ipairs(invFolders) do
-        local f = lp:FindFirstChild(fn)
-        if f then
-            local hint = fn:lower():find("placed") and "กำลังโต" or "ในกระเป๋า"
-            for _, c in ipairs(f:GetChildren()) do
-                if isEggName(c.Name) then
-                    inspectInst(c, hint)
-                elseif c:IsA("ValueBase") then
-                    local q = parseNum(c.Value)
-                    if q and q > 0 then addItem(c.Name, q) end
-                elseif c:IsA("Tool") or c:IsA("Folder") or c:IsA("Configuration") then
-                    addItem(c.Name, c:GetAttribute("Quantity") or c:GetAttribute("Amount") or 1)
+    -- โฟลเดอร์คลังไข่ / ไอเทม / บัพ ใน LocalPlayer และ Data
+    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "BaseEggs", "Collection", "Hatchery", "Pets", "Storage", "Items", "OwnedItems", "Gears", "Rods", "Tools", "Boosters", "Buffs", "Auras", "Potions", "ActiveBuffs", "Mutations", "OwnedMutations" }
+    local function scanFolder(f, hint)
+        if not f then return end
+        local fnLow = f.Name:lower()
+        local isEggFolder = fnLow:find("egg") ~= nil or fnLow == "hatchery" or fnLow == "collection"
+        for _, c in ipairs(f:GetChildren()) do
+            if isEggName(c.Name) or (isEggFolder and not c:IsA("Script") and not c:IsA("LocalScript")) or hasEggAttrs(c) then
+                inspectInst(c, hint, isEggFolder and not c:IsA("ValueBase"))
+            elseif c:IsA("ValueBase") then
+                local q = parseNum(c.Value)
+                if q and q > 0 then addItem(c.Name, q) end
+            elseif c:IsA("Tool") or c:IsA("Folder") or c:IsA("Configuration") then
+                local hasNested = false
+                if c:IsA("Folder") or c:IsA("Configuration") then
+                    for _, sub in ipairs(c:GetChildren()) do
+                        if isEggName(sub.Name) then
+                            hasNested = true
+                            inspectInst(sub, hint)
+                        elseif sub:IsA("ValueBase") and not table.find(QTY_KEYS, sub.Name) then
+                            local q = parseNum(sub.Value)
+                            if q and q > 0 then
+                                hasNested = true
+                                addItem(sub.Name, q)
+                            end
+                        end
+                    end
+                end
+                if not hasNested then
+                    addItem(c.Name, readInstQty(c))
                 end
             end
+        end
+    end
+    for _, fn in ipairs(invFolders) do
+        local hint = fn:lower():find("placed") and "กำลังโต" or "ในกระเป๋า"
+        scanFolder(lp:FindFirstChild(fn), hint)
+        local dataRoot = lp:FindFirstChild("Data")
+        if dataRoot then
+            scanFolder(dataRoot:FindFirstChild(fn), hint)
         end
     end
 
@@ -4659,8 +4870,8 @@ local function scanPlotEggs(existingArr)
             local root = workspace:FindFirstChild(rn)
             if root then
                 for _, plot in ipairs(root:GetChildren()) do
-                    local ownerAttr = plot:GetAttribute("Owner") or plot:GetAttribute("OwnerName") or plot:GetAttribute("UserId")
-                    local ownerVal = plot:FindFirstChild("Owner") or plot:FindFirstChild("OwnerName")
+                    local ownerAttr = plot:GetAttribute("Owner") or plot:GetAttribute("OwnerName") or plot:GetAttribute("UserId") or plot:GetAttribute("OwnerId") or plot:GetAttribute("OwnerUserId") or plot:GetAttribute("Player")
+                    local ownerVal = plot:FindFirstChild("Owner") or plot:FindFirstChild("OwnerName") or plot:FindFirstChild("UserId") or plot:FindFirstChild("OwnerId")
                     local dn = lp.DisplayName or lp.Name
                     local isMine = (tostring(ownerAttr) == lp.Name or tostring(ownerAttr) == dn or tostring(ownerAttr) == tostring(lp.UserId))
                         or (ownerVal and ownerVal:IsA("ValueBase") and (tostring(ownerVal.Value) == lp.Name or tostring(ownerVal.Value) == dn or tostring(ownerVal.Value) == tostring(lp.UserId)))
@@ -4669,14 +4880,17 @@ local function scanPlotEggs(existingArr)
                     if isMine then
                         for _, d in ipairs(plot:GetDescendants()) do
                             if (d:IsA("Model") or d:IsA("Tool") or d:IsA("BasePart")) and isEggName(d.Name) and #existingArr < 80 then
-                                local mut = tostring(d:GetAttribute("Mutation") or d:GetAttribute("Aura") or "Normal")
-                                local rarity = tostring(d:GetAttribute("Rarity") or "Common")
-                                local weight = tonumber(d:GetAttribute("Weight")) or 0
-                                local key = d.Name .. "|" .. mut
+                                local rarity, mut, extraBuff, weight, inc = readEggMeta(d)
+                                local key = d.Name .. "|" .. mut .. "|" .. (extraBuff or "")
                                 if seen[key] then
                                     seen[key].qty = seen[key].qty + 1
+                                    if inc and (not seen[key].income or inc > seen[key].income) then
+                                        seen[key].income = inc
+                                        seen[key].rate = inc
+                                    end
+                                    if weight > (seen[key].weight or 0) then seen[key].weight = weight end
                                 else
-                                    local obj = { name = d.Name, rarity = rarity, mutation = mut, weight = weight, status = "กำลังโต", qty = 1 }
+                                    local obj = { name = d.Name, rarity = rarity, mutation = mut, extraBuff = extraBuff, weight = weight, income = inc, rate = inc, status = "กำลังโต", qty = 1 }
                                     seen[key] = obj
                                     table.insert(existingArr, obj)
                                 end
@@ -4864,8 +5078,10 @@ local function sendTelemetry()
 
     if not printedDebug then
         printedDebug = true
-        print(string.format("[HKT Debug] %s | coins=%s (%s) speed/runs=%s (hud=%s) invEggs=%s (bag=%s plot=%s) sessionStolen=%s items=%s zone=%s",
-            lp.Name, tostring(coins), tostring(coinsSrc), tostring(runs), tostring(hudSpeed), tostring(eggCount), tostring(scannedEggTotal), tostring(plotEggCount), tostring(sessionStolen), tostring(itemCount), tostring(zoneName)))
+        local sEgg = eggsArr[1]
+        local sInfo = sEgg and (tostring(sEgg.name) .. " $/s=" .. tostring(sEgg.income) .. " kg=" .. tostring(sEgg.weight) .. " mut=" .. tostring(sEgg.mutation) .. " buff=" .. tostring(sEgg.extraBuff)) or "none"
+        print(string.format("[HKT Debug] %s | coins=%s (%s) speed/runs=%s (hud=%s) invEggs=%s (bag=%s plot=%s) sessionStolen=%s items=%s zone=%s | sampleEgg=%s",
+            lp.Name, tostring(coins), tostring(coinsSrc), tostring(runs), tostring(hudSpeed), tostring(eggCount), tostring(scannedEggTotal), tostring(plotEggCount), tostring(sessionStolen), tostring(itemCount), tostring(zoneName), sInfo))
     end
 
     local payload = {
