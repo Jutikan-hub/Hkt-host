@@ -469,6 +469,12 @@
           <div class="flex flex-wrap items-center gap-2">
             <button id="auto-sync-btn" type="button" class="hidden" aria-hidden="true"><span id="auto-sync-icon"></span><span id="auto-sync-label"></span></button>
             <button id="simulate-sync-btn" type="button" class="hidden" aria-hidden="true"></button>
+            <button id="sound-alert-btn" type="button"
+              class="flex items-center gap-2 rounded-xl border border-sky-200 bg-white/90 px-3.5 py-2.5 text-xs font-bold text-sky-700 shadow-sm transition-all hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
+              title="เปิด/ปิดเสียงแจ้งเตือนบนเว็บเมื่อสคริปต์ส่งข้อมูล">
+              <i id="sound-alert-icon" class="fa-solid fa-volume-high text-xs text-emerald-500"></i>
+              <span id="sound-alert-label">เสียงแจ้งเตือน: เปิด</span>
+            </button>
             <button id="open-telemetry-modal-btn" type="button"
               class="flex items-center gap-2 rounded-xl border border-sky-200 bg-white/90 px-3.5 py-2.5 text-xs font-bold text-sky-700 shadow-sm transition-all hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]">
               <i class="fa-solid fa-file-import text-xs"></i>
@@ -1023,6 +1029,27 @@
             class="w-full rounded-xl border border-sky-200 bg-sky-50/50 px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-800 outline-none transition-all focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-200/50" />
         </div>
 
+        <!-- Telemetry Token Input -->
+        <div>
+          <label for="script-token" class="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span class="flex items-center gap-1.5">
+              <i class="fa-solid fa-key text-[10px] text-amber-500"></i>
+              <span>X-HKT-Token (จำเป็นสำหรับส่งข้อมูลเข้า Worker)</span>
+            </span>
+            <span id="script-owner-badge" class="rounded-md bg-sky-100 px-2 py-0.5 font-mono text-[10px] font-bold normal-case text-sky-700">Owner: -</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="script-token" type="password" value="" placeholder="วาง X-HKT-Token จาก Worker ของคุณ"
+              autocomplete="off" spellcheck="false"
+              class="flex-1 rounded-xl border border-amber-200 bg-amber-50/40 px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-800 outline-none transition-all focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-200/50" />
+            <button id="script-token-toggle" type="button"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 transition-colors hover:bg-sky-100" title="แสดง/ซ่อน Token">
+              <i class="fa-regular fa-eye text-xs"></i>
+            </button>
+          </div>
+          <p class="mt-1 text-[10px] text-slate-500">หากไม่ใส่ Token หรือใส่ผิด สคริปต์จะส่งเสียงเตือน error และแจ้ง HTTP 401 ในเกมทันที</p>
+        </div>
+
         <!-- Mode Toggles -->
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/50 p-3.5 transition-colors hover:bg-sky-50">
@@ -1044,6 +1071,28 @@
             <input id="toggle-safe" type="checkbox" checked class="sr-only" />
             <div data-toggle-track="toggle-safe" class="toggle-track relative h-6 w-11 shrink-0 rounded-full bg-sky-500 p-0.5">
               <div data-toggle-thumb="toggle-safe" class="toggle-thumb h-5 w-5 translate-x-5 rounded-full bg-white shadow"></div>
+            </div>
+          </label>
+
+          <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 transition-colors hover:bg-emerald-50">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800"><i class="fa-solid fa-volume-high mr-1 text-emerald-500"></i>เสียงแจ้งเตือนในเกม</div>
+              <div class="text-[11px] text-slate-500">ดังเมื่อรันสำเร็จ / พลาด / ได้ไข่ใหม่</div>
+            </div>
+            <input id="toggle-sound" type="checkbox" checked class="sr-only" />
+            <div data-toggle-track="toggle-sound" class="toggle-track relative h-6 w-11 shrink-0 rounded-full bg-sky-500 p-0.5">
+              <div data-toggle-thumb="toggle-sound" class="toggle-thumb h-5 w-5 translate-x-5 rounded-full bg-white shadow"></div>
+            </div>
+          </label>
+
+          <label class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/50 p-3.5 transition-colors hover:bg-sky-50">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800"><i class="fa-solid fa-bell mr-1 text-sky-500"></i>แจ้งเตือนป๊อปอัปในเกม</div>
+              <div class="text-[11px] text-slate-500">แสดงสถานะเชื่อมต่อ & ยอดสดใน Roblox</div>
+            </div>
+            <input id="toggle-notify" type="checkbox" checked class="sr-only" />
+            <div data-toggle-track="toggle-notify" class="toggle-track relative h-6 w-11 shrink-0 rounded-full bg-sky-500 p-0.5">
+              <div data-toggle-thumb="toggle-notify" class="toggle-thumb h-5 w-5 translate-x-5 rounded-full bg-white shadow"></div>
             </div>
           </label>
         </div>
@@ -2184,12 +2233,28 @@
       return `${secs} วินาที`;
     }
 
+    const OFFLINE_TIMEOUT_MS = 18000; // 18s without real script heartbeat => Offline
+
+    function isAccReallyOnline(acc, now = Date.now()) {
+      if (!acc || acc.status === 'offline' || acc.status === 'restarting') return false;
+      const hb = Number(acc.lastHeartbeatTs || 0);
+      if (!hb) return false;
+      return (now - hb) <= OFFLINE_TIMEOUT_MS;
+    }
+
     function ensureAccTimestamps(acc) {
       const now = Date.now();
       if (!acc.lastHeartbeatTs) acc.lastHeartbeatTs = now;
       if (acc.status === 'online') {
-        if (!acc.onlineSinceTs) acc.onlineSinceTs = now - (Math.floor(Math.random() * 45) + 5) * 60 * 1000;
-        acc.offlineSinceTs = null;
+        if (!acc.onlineSinceTs) acc.onlineSinceTs = now;
+        if ((now - Number(acc.lastHeartbeatTs)) > OFFLINE_TIMEOUT_MS) {
+          acc.status = 'offline';
+          acc.state = 'Disconnected';
+          acc.offlineSinceTs = Number(acc.lastHeartbeatTs);
+          acc.disconnectReason = 'ปิดแอป Roblox / ขาดสัญญาณจากสคริปต์';
+        } else {
+          acc.offlineSinceTs = null;
+        }
       } else if (acc.status === 'offline' || acc.status === 'restarting') {
         if (!acc.offlineSinceTs) acc.offlineSinceTs = acc.lastHeartbeatTs || now;
       }
@@ -2974,16 +3039,17 @@
       const scopedAccounts = activePcFilter === 'ALL'
         ? visibleAll
         : visibleAll.filter((a) => a.pc === activePcFilter);
-      const totalCoins = scopedAccounts.reduce((sum, a) => sum + Number(a.coins || 0), 0);
+      scopedAccounts.forEach((a) => ensureAccTimestamps(a));
+      const totalCoins = scopedAccounts.reduce((sum, a) => sum + Number(a.coins || a.cash || a.money || 0), 0);
       const totalStolen = scopedAccounts.reduce((sum, a) => sum + Number(a.stolen || 0), 0);
-      const totalRuns = scopedAccounts.reduce((sum, a) => sum + Number(a.runs || 0), 0);
-      const totalItems = activePcFilter === 'ALL'
-        ? saeState.items.reduce((sum, i) => sum + Number(i.qty || 0), 0)
-        : scopedAccounts.reduce((sum, a) => sum + Number(a.items || 0), 0);
-      const totalOnline = scopedAccounts.filter((a) => a.status === 'online').length;
-      const totalInv = activePcFilter === 'ALL'
-        ? saeState.eggs.reduce((sum, e) => sum + Number(e.qty || 0), 0)
-        : totalStolen;
+      const totalRuns = scopedAccounts.reduce((sum, a) => sum + Number(a.runs || a.steals || 0), 0);
+      const ownedItemsSum = saeState.items.reduce((sum, i) => sum + Math.max(0, Number(i.qty || 0)), 0);
+      const accItemsSum = scopedAccounts.reduce((sum, a) => sum + Math.max(0, Number(a.items || 0)), 0);
+      const totalItems = activePcFilter === 'ALL' ? Math.max(ownedItemsSum, accItemsSum) : accItemsSum;
+      const totalOnline = scopedAccounts.filter((a) => isAccReallyOnline(a)).length;
+      const ownedEggsSum = saeState.eggs.reduce((sum, e) => sum + Math.max(0, Number(e.qty || 0)), 0);
+      const accEggListSum = scopedAccounts.reduce((sum, a) => sum + (Array.isArray(a.eggList) ? a.eggList.reduce((s, e) => s + Math.max(1, Number(e.qty || 1)), 0) : 0), 0);
+      const totalInv = activePcFilter === 'ALL' ? Math.max(ownedEggsSum, accEggListSum) : (accEggListSum || totalStolen);
 
       const elapsedMin = Math.max((Date.now() - saeState.startedAt) / 60000, 0.2);
       const runsPerMin = (Math.max(0, totalRuns - 290) / elapsedMin).toFixed(1);
@@ -3055,9 +3121,10 @@
       const incBadge = document.getElementById('egg-total-income-text');
       if (incBadge) incBadge.textContent = fmtMoney(totalEggIncomePerSec) + '/s';
       const eggGrid = document.getElementById('egg-inv-grid');
+      const ownedEggs = saeState.eggs.filter((e) => Number(e.qty || 0) > 0);
       const filteredEggs = saeState.rarity === 'All'
-        ? saeState.eggs
-        : saeState.eggs.filter((e) => e.rarity === saeState.rarity);
+        ? ownedEggs
+        : ownedEggs.filter((e) => e.rarity === saeState.rarity);
 
       const EGG_LIMIT = 10;
       const visibleEggs = saeState.showAllEggs ? filteredEggs : filteredEggs.slice(0, EGG_LIMIT);
@@ -3073,7 +3140,13 @@
           eBtn.classList.add('hidden');
         }
       }
-      eggGrid.innerHTML = visibleEggs.map((egg) => {
+      eggGrid.innerHTML = visibleEggs.length === 0
+        ? `<div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-sky-200 bg-sky-50/40 py-10 text-center">
+            <i class="fa-solid fa-egg mb-2 text-2xl text-sky-300"></i>
+            <div class="text-xs font-extrabold text-slate-600">${saeState.rarity === 'All' ? 'ยังไม่มีไข่ในตัว' : 'ไม่มีไข่ระดับ ' + escapeHtml(saeState.rarity) + ' ในตัว'}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">แสดงเฉพาะไข่ที่มีจริงในไอดีที่รันสคริปต์ เมื่อขโมยไข่ได้ใหม่จะแสดงเพิ่มเข้ามาอัตโนมัติ</div>
+          </div>`
+        : visibleEggs.map((egg) => {
         const st = RARITY_STYLE[egg.rarity] || RARITY_STYLE.Common;
         const isFlashed = flash && saeState.updatedEggs.has(egg.name);
         return `
@@ -3102,9 +3175,10 @@
 
       // Item inventory grid
       const itemGrid = document.getElementById('item-inv-grid');
+      const ownedItems = saeState.items.filter((i) => Number(i.qty || 0) > 0);
       const filteredItems = saeState.itemCat === 'All'
-        ? saeState.items
-        : saeState.items.filter((i) => i.cat === saeState.itemCat);
+        ? ownedItems
+        : ownedItems.filter((i) => i.cat === saeState.itemCat);
 
       const ITEM_LIMIT = 8;
       const visibleItems = saeState.showAllItems ? filteredItems : filteredItems.slice(0, ITEM_LIMIT);
@@ -3120,7 +3194,13 @@
           iBtn.classList.add('hidden');
         }
       }
-      itemGrid.innerHTML = visibleItems.map((item) => {
+      itemGrid.innerHTML = visibleItems.length === 0
+        ? `<div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/30 py-9 text-center">
+            <i class="fa-solid fa-box-open mb-2 text-2xl text-indigo-300"></i>
+            <div class="text-xs font-extrabold text-slate-600">${saeState.itemCat === 'All' ? 'ยังไม่มีไอเทมในตัว' : 'ไม่มีไอเทมหมวด ' + escapeHtml(saeState.itemCat) + ' ในตัว'}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400">แสดงเฉพาะไอเทมที่มีจริงในไอดีที่รันสคริปต์เท่านั้น</div>
+          </div>`
+        : visibleItems.map((item) => {
         const st = ITEM_CAT_STYLE[item.cat] || ITEM_CAT_STYLE.Bats;
         const isFlashed = flash && saeState.updatedItems.has(item.name);
         return `
@@ -3168,7 +3248,7 @@
             <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-indigo-700">${Number(acc.items || 0).toLocaleString()}</td>
             <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-amber-600">${Number(acc.coins || 0).toLocaleString()}</td>
             <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-sky-700">${Number(acc.stolen || 0).toLocaleString()}</td>
-            <td class="px-3 py-2.5 text-right text-[11px] font-medium text-slate-500">${acc.lastSync || 'just now'}</td>
+            <td class="px-3 py-2.5 text-right text-[11px] font-medium text-slate-500"><span data-live-sync-user="${escapeHtml(acc.user)}">${acc.lastHeartbeatTs ? fmtRelativeTime(acc.lastHeartbeatTs) : (acc.lastSync || '-')}</span></td>
             <td class="rounded-r-2xl px-3 py-2.5 text-center">
               <button type="button" data-share-game="steal-an-egg" data-share-acc="${escapeHtml(acc.user)}" data-share-pc="${escapeHtml(acc.pc)}" title="แชร์บัญชีนี้แบบ Spectator ให้ลูกค้า"
                 class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 transition-all hover:bg-emerald-600 hover:text-white">
@@ -3213,7 +3293,91 @@
       renderEventSchedule();
     }
 
-    function applyTelemetryPayload(payload, sourceLabel = 'Telemetry') {
+    // Web Audio API Alert Engine (zero external audio files)
+    let webSoundEnabled = true;
+    try {
+      const savedSnd = localStorage.getItem('hkt_web_sound');
+      if (savedSnd === '0') webSoundEnabled = false;
+    } catch (_) {}
+    let webAudioCtx = null;
+    function getWebAudioCtx() {
+      if (!webAudioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) webAudioCtx = new AC();
+      }
+      if (webAudioCtx && webAudioCtx.state === 'suspended') {
+        webAudioCtx.resume().catch(() => {});
+      }
+      return webAudioCtx;
+    }
+    function playWebAlert(kind = 'ok') {
+      if (!webSoundEnabled) return;
+      try {
+        const ctx = getWebAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = kind === 'err'
+          ? [{ f: 240, t: 0, d: 0.14, type: 'sawtooth', g: 0.08 }, { f: 180, t: 0.16, d: 0.2, type: 'sawtooth', g: 0.08 }]
+          : kind === 'egg'
+            ? [{ f: 784, t: 0, d: 0.09, type: 'sine', g: 0.09 }, { f: 1046.5, t: 0.09, d: 0.09, type: 'sine', g: 0.09 }, { f: 1318.5, t: 0.18, d: 0.18, type: 'sine', g: 0.1 }]
+            : [{ f: 523.25, t: 0, d: 0.1, type: 'triangle', g: 0.09 }, { f: 783.99, t: 0.11, d: 0.18, type: 'triangle', g: 0.1 }];
+        notes.forEach((n) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = n.type;
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          gain.gain.setValueAtTime(0.001, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(n.g, now + n.t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.02);
+        });
+      } catch (_) {}
+    }
+    function syncWebSoundBtn() {
+      const icon = document.getElementById('sound-alert-icon');
+      const label = document.getElementById('sound-alert-label');
+      const btn = document.getElementById('sound-alert-btn');
+      if (!icon || !label || !btn) return;
+      if (webSoundEnabled) {
+        icon.className = 'fa-solid fa-volume-high text-xs text-emerald-500';
+        label.textContent = state.lang === 'th' ? 'เสียงแจ้งเตือน: เปิด' : 'Sound: ON';
+        btn.className = 'flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-bold text-emerald-700 shadow-sm transition-all hover:bg-emerald-100 active:scale-[0.98]';
+      } else {
+        icon.className = 'fa-solid fa-volume-xmark text-xs text-slate-400';
+        label.textContent = state.lang === 'th' ? 'เสียงแจ้งเตือน: ปิด' : 'Sound: OFF';
+        btn.className = 'flex items-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2.5 text-xs font-bold text-slate-500 shadow-sm transition-all hover:bg-slate-50 active:scale-[0.98]';
+      }
+    }
+
+    let lastPollHealth = 'init'; // 'init' | 'ok' | 'err'
+    let knownAccountUsers = new Set();
+    let lastObservedEggTotals = new Map();
+
+    function normalizeIncomingPayload(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const inner = (raw.payload && typeof raw.payload === 'object' && !Array.isArray(raw.payload))
+        ? raw.payload
+        : (raw.state && typeof raw.state === 'object' && !Array.isArray(raw.state))
+          ? raw.state
+          : (raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data))
+            ? raw.data
+            : null;
+      if (!inner) return raw;
+      return {
+        map: inner.map || raw.map,
+        zones: Array.isArray(inner.zones) ? inner.zones : (Array.isArray(raw.zones) ? raw.zones : undefined),
+        eggs: Array.isArray(inner.eggs) ? inner.eggs : (Array.isArray(raw.eggs) ? raw.eggs : undefined),
+        items: Array.isArray(inner.items) ? inner.items : (Array.isArray(raw.items) ? raw.items : undefined),
+        accounts: Array.isArray(inner.accounts) ? inner.accounts : (Array.isArray(raw.accounts) ? raw.accounts : undefined),
+        events: Array.isArray(inner.events) ? inner.events : (Array.isArray(raw.events) ? raw.events : undefined)
+      };
+    }
+
+    function applyTelemetryPayload(rawPayload, sourceLabel = 'Telemetry') {
+      const payload = normalizeIncomingPayload(rawPayload);
       if (!payload || typeof payload !== 'object') return false;
 
       saeState.updatedEggs.clear();
@@ -3221,10 +3385,14 @@
       saeState.updatedZones.clear();
       let coinsDelta = 0;
       let itemsDelta = 0;
+      let newlyConnectedUsers = [];
+      let newRealEggDrops = 0;
+      const nowTs = Date.now();
+      const nowStr = new Date(nowTs).toLocaleTimeString('th-TH', { hour12: false });
 
       if (payload.map && typeof payload.map === 'object') {
         saeState.map = { ...saeState.map, ...payload.map };
-        if (payload.map.activeEvent) {
+        if (payload.map.activeEvent && sourceLabel !== 'HTTPS') {
           pushLogEvent('map', `[${sourceLabel}] อีเวนต์แมพ: ${payload.map.activeEvent} (${saeState.map.spawnRate}x)`);
         }
       }
@@ -3251,23 +3419,33 @@
           if (existing) {
             const prev = Number(existing.qty || 0);
             const next = eIn.add != null ? prev + Number(eIn.add) : Number(eIn.qty ?? prev);
-            existing.delta = Math.max(0, next - prev);
+            const diff = Math.max(0, next - prev);
+            existing.delta = diff;
             existing.qty = next;
             if (eIn.rarity) existing.rarity = eIn.rarity;
             if (eIn.income != null) existing.income = Number(eIn.income);
-            if (existing.delta > 0) {
-              const nowT = new Date().toLocaleTimeString('th-TH', { hour12: false });
-              existing.obtainedAt = eIn.obtainedAt || nowT;
+            if (eIn.biome) existing.biome = eIn.biome;
+            if (diff > 0) {
+              existing.obtainedAt = eIn.obtainedAt || nowStr;
               const eggUnitInc = existing.income || getDefaultEggIncome(existing.rarity);
               saeState.updatedEggs.add(existing.name);
-              pushLogEvent('egg', `ได้ ${existing.name} +${existing.delta} (x${existing.qty}) · ทำเงิน ${fmtMoney(eggUnitInc * existing.delta)}/s`);
+              newRealEggDrops += diff;
+              pushLogEvent('egg', `ได้ ${existing.name} +${diff} (x${existing.qty}) · ทำเงิน ${fmtMoney(eggUnitInc * diff)}/s`);
             }
           } else {
             const qty = Number(eIn.qty ?? eIn.add ?? 1);
             const inc = Number(eIn.income || getDefaultEggIncome(eIn.rarity));
-            const nowT = eIn.obtainedAt || new Date().toLocaleTimeString('th-TH', { hour12: false });
-            saeState.eggs.push({ name: eIn.name, rarity: eIn.rarity || 'Common', income: inc, obtainedAt: nowT, qty, delta: qty });
+            saeState.eggs.push({
+              name: eIn.name,
+              rarity: eIn.rarity || 'Common',
+              biome: eIn.biome || 'In-Game',
+              income: inc,
+              obtainedAt: eIn.obtainedAt || nowStr,
+              qty,
+              delta: qty
+            });
             saeState.updatedEggs.add(eIn.name);
+            newRealEggDrops += qty;
             pushLogEvent('egg', `ค้นพบไข่ใหม่ ${eIn.name} x${qty} · ทำเงิน ${fmtMoney(inc * qty)}/s`);
           }
         });
@@ -3291,7 +3469,7 @@
             }
           } else {
             const qty = Number(iIn.qty ?? iIn.add ?? 1);
-            saeState.items.push({ name: iIn.name, cat: iIn.cat || 'Material', qty, delta: qty });
+            saeState.items.push({ name: iIn.name, cat: iIn.cat || 'Boosters', qty, delta: qty, iconType: 'gem' });
             itemsDelta += qty;
             saeState.updatedItems.add(iIn.name);
             pushLogEvent('item', `ไอเทมใหม่ ${iIn.name} x${qty}`);
@@ -3302,7 +3480,12 @@
       if (Array.isArray(payload.accounts)) {
         payload.accounts.forEach((aIn) => {
           if (!aIn || !aIn.user) return;
-          const existing = saeState.accounts.find((a) => a.user === aIn.user);
+          const accPc = aIn.pc || 'PC-001';
+          if (accPc && !pcScriptRegistry[accPc]) {
+            pcScriptRegistry[accPc] = { id: genScriptId(accPc), endpoint: 'https://hkt-worker.nineryoma4.workers.dev/api/sae/ingest' };
+          }
+          const isNewUser = !knownAccountUsers.has(aIn.user);
+          let existing = saeState.accounts.find((a) => a.user === aIn.user);
           if (existing) {
             const prevCoins = Number(existing.coins || 0);
             const nextCoins = aIn.coinsAdd != null ? prevCoins + Number(aIn.coinsAdd) : Number(aIn.coins ?? prevCoins);
@@ -3316,30 +3499,143 @@
 
             existing.coins = nextCoins;
             existing.runs = nextRuns;
-            if (aIn.stolenAdd != null) existing.stolen += Number(aIn.stolenAdd);
+            if (aIn.stolenAdd != null) existing.stolen = Number(existing.stolen || 0) + Number(aIn.stolenAdd);
             else if (aIn.stolen != null) existing.stolen = Number(aIn.stolen);
-            if (aIn.itemsAdd != null) existing.items += Number(aIn.itemsAdd);
+            if (aIn.itemsAdd != null) existing.items = Number(existing.items || 0) + Number(aIn.itemsAdd);
             else if (aIn.items != null) existing.items = Number(aIn.items);
+            if (aIn.owner) existing.owner = aIn.owner;
+            if (aIn.robloxUser) existing.robloxUser = aIn.robloxUser;
             if (aIn.zone) existing.zone = aIn.zone;
             if (aIn.state) existing.state = aIn.state;
             if (aIn.pc) existing.pc = aIn.pc;
             if (aIn.status) existing.status = aIn.status;
-            existing.lastSync = 'just now';
+            if (aIn.speed != null) existing.speed = aIn.speed;
+            if (aIn.income != null) existing.income = aIn.income;
+            const remoteHb = Number(aIn.heartbeat || aIn.updatedAt || aIn.ts || 0);
+            const remoteSeq = Number(aIn.seq || 0);
+            const rawEggArr = Array.isArray(aIn.eggList) ? aIn.eggList : (Array.isArray(aIn.eggs) ? aIn.eggs : []);
+            const sig = JSON.stringify([existing.coins, existing.runs, existing.stolen, existing.items, existing.zone, existing.state, existing.speed, rawEggArr.length]);
+            const hbChanged = (remoteHb > 0 && remoteHb !== Number(existing.lastRemoteHb || 0))
+              || (remoteSeq > 0 && remoteSeq !== Number(existing.lastRemoteSeq || 0));
+            const dataChanged = (existing.lastDataSig !== undefined && existing.lastDataSig !== sig);
+            const isFreshRemote = remoteHb > 0 ? ((nowTs - remoteHb) <= OFFLINE_TIMEOUT_MS) : false;
+
+            if (hbChanged || dataChanged || isFreshRemote || sourceLabel !== 'HTTPS') {
+              const wasOffline = existing.status === 'offline';
+              existing.lastHeartbeatTs = (remoteHb > 0 && isFreshRemote) ? remoteHb : nowTs;
+              if (remoteHb > 0) existing.lastRemoteHb = remoteHb;
+              if (remoteSeq > 0) existing.lastRemoteSeq = remoteSeq;
+              existing.status = aIn.status || 'online';
+              if (wasOffline && existing.status === 'online') {
+                existing.onlineSinceTs = nowTs;
+                existing.offlineSinceTs = null;
+                existing.disconnectReason = '';
+                playWebAlert('ok');
+                showToast(`${existing.user} กลับมาออนไลน์แล้ว`);
+              }
+              existing.lastSync = 'เมื่อสักครู่';
+            }
+            existing.lastDataSig = sig;
+            if (existing.status === 'online' && !existing.onlineSinceTs) existing.onlineSinceTs = existing.lastHeartbeatTs || nowTs;
           } else {
-            saeState.accounts.push({
-              pc: aIn.pc || 'PC-001',
+            const remoteHbInit = Number(aIn.heartbeat || aIn.updatedAt || aIn.ts || 0);
+            const initHbTs = remoteHbInit > 0 ? remoteHbInit : nowTs;
+            const initOnline = (aIn.status || 'online') === 'online' && (nowTs - initHbTs) <= OFFLINE_TIMEOUT_MS;
+            const rawEggArrInit = Array.isArray(aIn.eggList) ? aIn.eggList : (Array.isArray(aIn.eggs) ? aIn.eggs : []);
+            existing = {
+              owner: aIn.owner || state.currentUserName,
+              robloxUser: aIn.robloxUser || aIn.user,
+              pc: accPc,
               user: aIn.user,
-              coins: Number(aIn.coins || 0),
+              coins: Number(aIn.coins || aIn.cash || aIn.money || 0),
               stolen: Number(aIn.stolen || 0),
-              runs: Number(aIn.runs || 0),
+              runs: Number(aIn.runs || aIn.steals || 0),
               items: Number(aIn.items || 0),
-              zone: aIn.zone || 'Nest Meadow',
-              state: aIn.state || 'Running',
-              delta: aIn.delta || 'Universal',
-              status: aIn.status || 'online',
-              lastSync: 'just now'
+              zone: aIn.zone || 'Steal an Egg',
+              state: initOnline ? (aIn.state || 'Running') : 'Disconnected',
+              delta: aIn.delta || 'Live',
+              status: initOnline ? 'online' : 'offline',
+              speed: aIn.speed ?? 0,
+              income: aIn.income ?? 0,
+              eggList: [],
+              recentDrops: [],
+              onlineSinceTs: initOnline ? initHbTs : null,
+              offlineSinceTs: initOnline ? null : initHbTs,
+              disconnectReason: initOnline ? '' : 'ปิดแอป Roblox / ขาดสัญญาณจากสคริปต์',
+              lastHeartbeatTs: initHbTs,
+              lastRemoteHb: remoteHbInit || 0,
+              lastRemoteSeq: Number(aIn.seq || 0),
+              lastDataSig: JSON.stringify([Number(aIn.coins || aIn.cash || aIn.money || 0), Number(aIn.runs || aIn.steals || 0), Number(aIn.stolen || 0), Number(aIn.items || 0), aIn.zone || 'Steal an Egg', aIn.state || 'Running', aIn.speed ?? 0, rawEggArrInit.length]),
+              lastSync: fmtRelativeTime(initHbTs)
+            };
+            saeState.accounts.push(existing);
+            newlyConnectedUsers.push(aIn.user);
+            pushLogEvent('run', `เชื่อมต่อบัญชีจริง ${aIn.user} (${accPc})`);
+          }
+          knownAccountUsers.add(aIn.user);
+
+          // Store ONLY real eggs sent by THIS account's script (no random/fake eggs!)
+          const rawEggList = Array.isArray(aIn.eggList) ? aIn.eggList : (Array.isArray(aIn.eggs) ? aIn.eggs : null);
+          if (rawEggList) {
+            const prevMap = lastObservedEggTotals.get(existing.user) || new Map();
+            const nextMap = new Map();
+            const mappedList = rawEggList
+              .filter((e) => e && e.name)
+              .map((e, idx) => {
+                const qty = Math.max(1, Number(e.qty || 1));
+                const rarity = e.rarity || 'Common';
+                const mut = e.mutation || 'Normal';
+                const rate = Number(e.rate || e.income || getDefaultEggIncome(rarity));
+                const baseMatch = saeState.eggs.find((x) => x.name.toLowerCase() === String(e.name).toLowerCase());
+                nextMap.set(e.name, (nextMap.get(e.name) || 0) + qty);
+                return {
+                  id: `${existing.user}_${e.name}_${idx}`,
+                  user: existing.user,
+                  pc: existing.pc,
+                  name: e.name,
+                  rarity,
+                  status: e.status || 'ในกระเป๋า',
+                  mutation: mut,
+                  extraBuff: e.extraBuff || '',
+                  qty,
+                  rate,
+                  weight: Number(e.weight || 0),
+                  ts: nowTs,
+                  timeStr: e.obtainedAt || nowStr,
+                  c1: e.c1 || (baseMatch && baseMatch.c1),
+                  c2: e.c2 || (baseMatch && baseMatch.c2),
+                  sym: e.sym || (baseMatch && baseMatch.sym)
+                };
+              });
+            existing.eggList = mappedList;
+            if (aIn.stolen == null && aIn.stolenAdd == null) {
+              existing.stolen = mappedList.reduce((sum, x) => sum + Number(x.qty || 1), 0);
+            }
+            if (!Array.isArray(existing.recentDrops)) existing.recentDrops = [];
+            nextMap.forEach((totalQty, eggName) => {
+              const prevQty = prevMap.get(eggName) || 0;
+              if (totalQty > prevQty && !isNewUser) {
+                const sample = mappedList.find((x) => x.name === eggName);
+                if (sample) {
+                  const dropObj = { ...sample, qty: totalQty - prevQty, ts: nowTs, timeStr: nowStr };
+                  existing.recentDrops.unshift(dropObj);
+                  if (existing.recentDrops.length > 40) existing.recentDrops.length = 40;
+                  globalRecentDrops.unshift(dropObj);
+                  if (globalRecentDrops.length > 60) globalRecentDrops.length = 60;
+                  newRealEggDrops += (totalQty - prevQty);
+                  pushLogEvent('egg', `[${existing.user}] ได้ไข่ใหม่ ${eggName} +${totalQty - prevQty}`);
+                }
+              }
             });
-            pushLogEvent('run', `เชื่อมต่อบัญชีใหม่ ${aIn.user} (${aIn.pc || 'PC-001'})`);
+            lastObservedEggTotals.set(existing.user, nextMap);
+          }
+
+          // Store real items list if sent by this account's script
+          if (Array.isArray(aIn.itemList)) {
+            existing.itemList = aIn.itemList;
+            if (aIn.items == null && aIn.itemsAdd == null) {
+              existing.items = aIn.itemList.reduce((s, it) => s + Number((it && it.qty) || 1), 0);
+            }
           }
         });
       }
@@ -3352,47 +3648,22 @@
 
       saeState.lastCoinsDelta = coinsDelta;
       saeState.lastItemsDelta = itemsDelta;
-      document.getElementById('last-sync-badge').textContent =
-        'Synced ' + new Date().toLocaleTimeString('th-TH', { hour12: false });
+      const lastSyncEl = document.getElementById('last-sync-badge');
+      if (lastSyncEl) lastSyncEl.textContent = 'Synced ' + nowStr;
 
-      
-      // Push real-time eggs into accounts so their individual modal updates live
-      if (saeState.updatedEggs.size > 0) {
-        const nowTs = Date.now();
-        const nowStr = new Date(nowTs).toLocaleTimeString('th-TH', { hour12: false });
-        saeState.accounts.forEach((acc) => {
-          if (Math.random() < 0.6) {
-            const pickedName = [...saeState.updatedEggs][0];
-            const base = saeState.eggs.find((e) => e.name === pickedName);
-            if (base) {
-              const mut = EGG_MUTATIONS[Math.floor(Math.random() * EGG_MUTATIONS.length)];
-              const mutMult = mut === 'Rainbow' ? 3.5 : mut === 'Aurora' ? 3.2 : mut === 'Candycane' || mut === 'Frostbite' ? 3.0 : mut === 'Golden' ? 2.5 : 1;
-              const dropObj = {
-                id: `${acc.user}_${nowTs}_${Math.random().toString(16).slice(2,5)}`,
-                user: acc.user,
-                pc: acc.pc,
-                name: base.name,
-                rarity: base.rarity,
-                status: Math.random() < 0.35 ? 'กำลังโต' : 'ในกระเป๋า',
-                mutation: mut,
-                extraBuff: ['', '', '2x Cash Buff', 'Giant Size x3', 'Huge Size x5', 'Candycane x3', 'Spirit Bloom', 'Thunderous', 'Luck Boost'][Math.floor(Math.random() * 9)],
-                rate: (base.income || getDefaultEggIncome(base.rarity)) * mutMult,
-                weight: Math.floor(2500 + Math.random() * 250000),
-                ts: nowTs,
-                timeStr: nowStr,
-                c1: base.c1, c2: base.c2, sym: base.sym
-              };
-              if (!Array.isArray(acc.eggList)) ensureAccountEggs(acc);
-              acc.eggList.unshift(dropObj);
-              if (!Array.isArray(acc.recentDrops)) acc.recentDrops = [];
-              acc.recentDrops.unshift(dropObj);
-              if (acc.recentDrops.length > 40) acc.recentDrops.length = 40;
-              globalRecentDrops.unshift(dropObj);
-              if (globalRecentDrops.length > 60) globalRecentDrops.length = 60;
-            }
-          }
-        });
+      // Play web alert sound + toast when a real script connects or gets new eggs
+      if (newlyConnectedUsers.length > 0) {
+        playWebAlert('ok');
+        showToast(state.lang === 'th'
+          ? `รับข้อมูลสำเร็จจาก ${newlyConnectedUsers.join(', ')}`
+          : `Connected live data from ${newlyConnectedUsers.join(', ')}`);
+      } else if (newRealEggDrops > 0) {
+        playWebAlert('egg');
+        showToast(state.lang === 'th'
+          ? `ได้ไข่ใหม่ +${newRealEggDrops} ฟอง!`
+          : `New egg drop +${newRealEggDrops}!`);
       }
+
       updateGlobalRecentBadge();
       renderStealAnEgg(true);
       if (activeModalUser) renderAccountModal();
@@ -3478,14 +3749,33 @@
     }
 
     async function pollHttpsOnce(url) {
+      const dot = document.getElementById('stream-status-dot');
+      const txt = document.getElementById('stream-status-text');
       try {
         const res = await fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         applyTelemetryPayload(data, 'HTTPS');
+        const visCnt = getVisibleAccounts().length;
+        if (lastPollHealth === 'err') {
+          playWebAlert('ok');
+          showToast(state.lang === 'th' ? 'เชื่อมต่อข้อมูลสดสำเร็จแล้ว!' : 'Live feed reconnected!');
+        }
+        lastPollHealth = 'ok';
+        if (dot) dot.className = visCnt > 0 ? 'h-2 w-2 rounded-full bg-emerald-500 live-dot' : 'h-2 w-2 rounded-full bg-amber-400 live-dot';
+        if (txt) {
+          txt.textContent = visCnt > 0
+            ? (state.lang === 'th' ? `เชื่อมต่อสดแล้ว · พบ ${visCnt} บัญชีจากสคริปต์` : `Live · ${visCnt} active account(s)`)
+            : (state.lang === 'th' ? 'เชื่อมต่อเว็บแล้ว · กำลังรอสคริปต์ส่งข้อมูล...' : 'Connected · Waiting for script data...');
+        }
       } catch (err) {
-        showToast(state.lang === 'th' ? `เชื่อมต่อไม่สำเร็จ: ${err.message}` : `Connection failed: ${err.message}`);
-        stopHttpsPolling();
+        if (lastPollHealth !== 'err') {
+          playWebAlert('err');
+          showToast(state.lang === 'th' ? `ดึงข้อมูลไม่สำเร็จ: ${err.message}` : `Sync error: ${err.message}`);
+        }
+        lastPollHealth = 'err';
+        if (dot) dot.className = 'h-2 w-2 rounded-full bg-rose-500';
+        if (txt) txt.textContent = state.lang === 'th' ? `เชื่อมต่อขัดข้อง (${err.message}) · กำลังลองใหม่...` : `Sync error (${err.message}) · Retrying...`;
       }
     }
 
@@ -3574,83 +3864,433 @@
       if (idBadge) idBadge.textContent = scriptId;
       const endpointRaw = document.getElementById('script-endpoint');
       const endpointUrl = (endpointRaw && endpointRaw.value.trim()) || 'https://hkt-worker.nineryoma4.workers.dev/api/sae/ingest';
-      const deltaUniversal = document.getElementById('toggle-delta').checked;
-      const safeMode = document.getElementById('toggle-safe').checked;
+      const tokenEl = document.getElementById('script-token');
+      let tokenVal = tokenEl ? tokenEl.value.trim() : '';
+      if (!tokenVal && tokenEl) {
+        try { tokenVal = localStorage.getItem('hkt_worker_token') || ''; } catch (_) {}
+        if (tokenVal) tokenEl.value = tokenVal;
+      }
+      const finalToken = tokenVal || 'PUT_YOUR_TELEMETRY_TOKEN_HERE';
+      const ownerName = (state.currentUserName || 'stayyoungforever').replace(/"/g, '');
+      const ownerBadge = document.getElementById('script-owner-badge');
+      if (ownerBadge) ownerBadge.textContent = `Owner: ${ownerName}`;
+
+      const soundToggle = document.getElementById('toggle-sound');
+      const notifyToggle = document.getElementById('toggle-notify');
+      const soundOn = soundToggle ? soundToggle.checked : true;
+      const notifyOn = notifyToggle ? notifyToggle.checked : true;
       const intervalEl = document.getElementById('sync-interval');
       const syncMs = intervalEl ? Number(intervalEl.value || 2000) : 2000;
 
       syncToggleUI('toggle-delta');
       syncToggleUI('toggle-safe');
-
-      const executorMode = deltaUniversal ? 'delta_universal' : 'standard';
-      const jitterLine = safeMode ? '{2, 6}' : '{0, 0}';
+      syncToggleUI('toggle-sound');
+      syncToggleUI('toggle-notify');
 
       const gameSel = document.getElementById('script-game');
       const gameProfiles = {
-        'steal-an-egg': { label: 'Steal an Egg', zone: 'Steal an Egg', coins: '{"Coins", "Cash", "Money", "Coins$"}', runs: '{"Runs", "Steals", "Eggs"}', items: '{"Items"}' },
-        'anime-paradox': { label: 'Anime Paradox', zone: 'Anime Paradox', coins: '{"Gems", "Coins", "Gold"}', runs: '{"Waves", "Wave", "Runs"}', items: '{"Ore", "Items"}' },
-        'blox-fruits': { label: 'Blox Fruits', zone: 'Blox Fruits', coins: '{"Beli", "Money", "Cash"}', runs: '{"Bounty", "Honor", "Level"}', items: '{"Fragments", "Frag"}' },
-        'anime-adventures': { label: 'Anime Adventures', zone: 'Anime Adventures', coins: '{"Gems", "Gold", "Coins"}', runs: '{"Waves", "Wave", "Kills"}', items: '{"Level", "Items"}' }
+        'steal-an-egg': { label: 'Steal an Egg', zone: 'Steal an Egg', coins: '{"coins","cash","money","dollars","currency","gold"}', runs: '{"runs","run","steals","steal","laps","rebirths","rebirth"}', items: '{"items","item","tools","gears"}' },
+        'anime-paradox': { label: 'Anime Paradox', zone: 'Anime Paradox', coins: '{"gems","coins","gold","cash"}', runs: '{"waves","wave","runs","clears"}', items: '{"ore","items","shards"}' },
+        'blox-fruits': { label: 'Blox Fruits', zone: 'Blox Fruits', coins: '{"beli","money","cash"}', runs: '{"bounty","honor","level","lvl"}', items: '{"fragments","frag","f"}' },
+        'anime-adventures': { label: 'Anime Adventures', zone: 'Anime Adventures', coins: '{"gems","gold","coins"}', runs: '{"waves","wave","kills","wins"}', items: '{"level","items","tokens"}' }
       };
       const selectedGameId = (gameSel && gameProfiles[gameSel.value]) ? gameSel.value : 'steal-an-egg';
       const gp = gameProfiles[selectedGameId];
       const activeRoom = (document.getElementById('share-room-input')?.value || localStorage.getItem('hkt_active_room') || 'HKT-MAIN').trim().toUpperCase() || 'HKT-MAIN';
-      const syncSec = Math.max(3, Math.round(syncMs / 1000));
+      const syncSec = Math.max(2, Math.round(syncMs / 1000));
+
       document.getElementById('script-code').textContent =
-`-- HKT.HOST Live Telemetry Sender · ${gp.label}
+`-- HKT.HOST Live Realtime Telemetry · ${gp.label}
+-- ดึงข้อมูลเฉพาะไอดีที่รันสคริปต์ (LocalPlayer) + เสียง & แจ้งเตือนสำเร็จ/ไม่สำเร็จ
 getgenv().HKT_CONFIG = {
     GAME = "${selectedGameId}",
     GAME_NAME = "${gp.label}",
+    OWNER = "${ownerName}",
     PC = "${pcName}",
     ID = "${scriptId}",
     ROOM = "${activeRoom}",
     URL = "${endpointUrl}",
-    TOKEN = "PUT_YOUR_TELEMETRY_TOKEN_HERE",
+    TOKEN = "${finalToken.replace(/"/g, '')}",
     SYNC = ${syncSec},
+    SOUND = ${soundOn ? 'true' : 'false'},
+    NOTIFY = ${notifyOn ? 'true' : 'false'},
     LIVE = true
 }
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
 local lp = Players.LocalPlayer
+
+local function notify(title, text, dur)
+    local cfg = getgenv().HKT_CONFIG
+    if cfg and cfg.NOTIFY == false then return end
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = tostring(title),
+            Text = tostring(text),
+            Duration = dur or 4
+        })
+    end)
+end
+
+local function playSound(kind)
+    local cfg = getgenv().HKT_CONFIG
+    if cfg and cfg.SOUND == false then return end
+    task.spawn(function()
+        pcall(function()
+            local s = Instance.new("Sound")
+            if kind == "err" then
+                s.SoundId = "rbxassetid://4590657391"
+                s.Volume = 0.75
+            elseif kind == "egg" then
+                s.SoundId = "rbxassetid://3398620867"
+                s.Volume = 0.65
+            else
+                s.SoundId = "rbxassetid://4590662766"
+                s.Volume = 0.7
+            end
+            s.Parent = SoundService
+            s:Play()
+            task.delay(3, function()
+                if s and s.Parent then s:Destroy() end
+            end)
+        end)
+    end)
+end
+
 local req = (syn and syn.request) or http_request or request or (http and http.request)
 if not req then
+    playSound("err")
+    notify("HKT.HOST รันไม่สำเร็จ", "Executor ไม่รองรับคำสั่ง HTTP request", 7)
     warn("[HKT] Executor does not support HTTP request")
     return
 end
 
-local function readStat(names)
-    local ls = lp:FindFirstChild("leaderstats")
-    if not ls then return 0 end
-    for _, n in ipairs(names) do
-        local obj = ls:FindFirstChild(n)
-        if obj and tonumber(obj.Value) then return tonumber(obj.Value) end
+local cfgInit = getgenv().HKT_CONFIG
+if not cfgInit.TOKEN or cfgInit.TOKEN == "" or cfgInit.TOKEN == "PUT_YOUR_TELEMETRY_TOKEN_HERE" then
+    playSound("err")
+    notify("HKT.HOST ยังไม่ได้ใส่ Token", "กรุณาใส่ X-HKT-Token ในหน้าเว็บรับสคริปต์แล้วคัดลอกใหม่", 8)
+    warn("[HKT] Missing X-HKT-Token! Please set TOKEN before running.")
+    return
+end
+
+-- แปลงตัวเลขที่เกมจัดรูปแบบ เช่น "1,234", "$2.5K", "15.4M", "3.2B", "1.1T"
+local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, qa = 1e15, qi = 1e18 }
+local function parseNum(v)
+    if type(v) == "number" then return v end
+    if type(v) ~= "string" then return nil end
+    local s = v:lower():gsub("[,%$%s/s]", "")
+    local n, suf = s:match("^([%d%.]+)(%a*)$")
+    local base = tonumber(n)
+    if not base then return nil end
+    if suf and SUFFIX[suf] then return math.floor(base * SUFFIX[suf]) end
+    return base
+end
+
+local function matchKey(name, keys)
+    local low = tostring(name):lower()
+    for _, k in ipairs(keys) do
+        if low == k then return 2 end
+    end
+    for _, k in ipairs(keys) do
+        if low:find(k, 1, true) then return 1 end
     end
     return 0
 end
 
+local function readBestStat(keys)
+    local bestVal, bestScore = 0, 0
+    local function consider(name, raw)
+        local sc = matchKey(name, keys)
+        if sc == 0 then return end
+        local n = parseNum(raw)
+        if n == nil then return end
+        if sc > bestScore or (sc == bestScore and n > bestVal) then
+            bestScore = sc
+            bestVal = n
+        end
+    end
+    -- 1. Attributes ของ LocalPlayer เท่านั้น
+    pcall(function()
+        for k, v in pairs(lp:GetAttributes()) do consider(k, v) end
+    end)
+    -- 2. โฟลเดอร์ข้อมูลใน LocalPlayer (leaderstats, Data, Stats, PlayerData, Currencies, Save)
+    local roots = { "leaderstats", "Stats", "Data", "PlayerData", "Save", "Profile", "Currencies", "Info", "HiddenStats" }
+    for _, rn in ipairs(roots) do
+        local f = lp:FindFirstChild(rn)
+        if f then
+            for _, d in ipairs(f:GetDescendants()) do
+                if d:IsA("ValueBase") then
+                    consider(d.Name, d.Value)
+                end
+            end
+        end
+    end
+    return bestVal
+end
+
+local function classifyItem(name)
+    local low = tostring(name):lower()
+    if low:find("bat") or low:find("katana") or low:find("axe") or low:find("staff") or low:find("hammer") or low:find("sword") or low:find("blade") then return "Bats" end
+    if low:find("trap") or low:find("raygun") or low:find("beelauncher") or low:find("disruptor") or low:find("stormglass") or low:find("pickaxe") then return "Traps" end
+    if low:find("rod") then return "Rods" end
+    if low:find("aura") or low:find("mutation") or low:find("buff") then return "Buffs" end
+    return "Boosters"
+end
+
+local function isEggName(name)
+    return tostring(name):lower():find("egg", 1, true) ~= nil
+end
+
+-- สแกนไข่และไอเทมเฉพาะของไอดีที่รันสคริปต์ (LocalPlayer)
+local function scanEggsAndItems()
+    local eggMap, itemMap = {}, {}
+    local function addEgg(name, qty, rarity, mutation, weight, status, income)
+        if not name or name == "" then return end
+        local key = name .. "|" .. (mutation or "Normal")
+        if not eggMap[key] then
+            eggMap[key] = {
+                name = name,
+                rarity = rarity or "Common",
+                mutation = mutation or "Normal",
+                weight = tonumber(weight) or 0,
+                status = status or "ในกระเป๋า",
+                income = tonumber(income) or nil,
+                qty = 0
+            }
+        end
+        eggMap[key].qty = eggMap[key].qty + (tonumber(qty) or 1)
+    end
+    local function addItem(name, qty)
+        if not name or name == "" then return end
+        if not itemMap[name] then
+            itemMap[name] = { name = name, cat = classifyItem(name), qty = 0 }
+        end
+        itemMap[name].qty = itemMap[name].qty + (tonumber(qty) or 1)
+    end
+
+    local function inspectInst(inst, statusHint)
+        local nm = inst.Name
+        if isEggName(nm) then
+            local rarity = inst:GetAttribute("Rarity") or (inst:FindFirstChild("Rarity") and tostring(inst.Rarity.Value)) or "Common"
+            local mut = inst:GetAttribute("Mutation") or inst:GetAttribute("Aura") or (inst:FindFirstChild("Mutation") and tostring(inst.Mutation.Value)) or "Normal"
+            local weight = inst:GetAttribute("Weight") or (inst:FindFirstChild("Weight") and tonumber(inst.Weight.Value)) or 0
+            local inc = inst:GetAttribute("Income") or inst:GetAttribute("CashPerSec") or (inst:FindFirstChild("Income") and tonumber(inst.Income.Value)) or nil
+            local qty = inst:GetAttribute("Quantity") or inst:GetAttribute("Amount") or inst:GetAttribute("Count") or (inst:IsA("ValueBase") and parseNum(inst.Value)) or 1
+            addEgg(nm, qty, tostring(rarity), tostring(mut), weight, statusHint, inc)
+        elseif inst:IsA("Tool") then
+            local qty = inst:GetAttribute("Quantity") or inst:GetAttribute("Amount") or 1
+            addItem(nm, qty)
+        end
+    end
+
+    -- กระเป๋าและตัวละคร
+    pcall(function()
+        local bp = lp:FindFirstChild("Backpack")
+        if bp then
+            for _, c in ipairs(bp:GetChildren()) do inspectInst(c, "ในกระเป๋า") end
+        end
+        local ch = lp.Character
+        if ch then
+            for _, c in ipairs(ch:GetChildren()) do
+                if c:IsA("Tool") then inspectInst(c, "กำลังถือ") end
+            end
+        end
+    end)
+
+    -- โฟลเดอร์คลังไข่ / ไอเทมใน LocalPlayer
+    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "Pets", "Storage", "Items", "Gears", "Rods", "Tools", "Boosters" }
+    for _, fn in ipairs(invFolders) do
+        local f = lp:FindFirstChild(fn)
+        if f then
+            local hint = fn:lower():find("placed") and "กำลังโต" or "ในกระเป๋า"
+            for _, c in ipairs(f:GetChildren()) do
+                if isEggName(c.Name) then
+                    inspectInst(c, hint)
+                elseif c:IsA("ValueBase") then
+                    local q = parseNum(c.Value)
+                    if q and q > 0 then addItem(c.Name, q) end
+                elseif c:IsA("Tool") or c:IsA("Folder") or c:IsA("Configuration") then
+                    addItem(c.Name, c:GetAttribute("Quantity") or c:GetAttribute("Amount") or 1)
+                end
+            end
+        end
+    end
+
+    local eggsArr, itemsArr = {}, {}
+    local eggTotal, itemTotal = 0, 0
+    for _, v in pairs(eggMap) do
+        if #eggsArr < 80 then table.insert(eggsArr, v) end
+        eggTotal = eggTotal + v.qty
+    end
+    for _, v in pairs(itemMap) do
+        if #itemsArr < 80 then table.insert(itemsArr, v) end
+        itemTotal = itemTotal + v.qty
+    end
+    return eggsArr, itemsArr, eggTotal, itemTotal
+end
+
+local function detectZone()
+    local zAttr = lp:GetAttribute("Zone") or lp:GetAttribute("Biome") or lp:GetAttribute("Area") or lp:GetAttribute("Map")
+    if zAttr and tostring(zAttr) ~= "" then return tostring(zAttr) end
+    local data = lp:FindFirstChild("Data") or lp:FindFirstChild("leaderstats")
+    if data then
+        for _, k in ipairs({ "Zone", "Biome", "Area", "World", "Island" }) do
+            local obj = data:FindFirstChild(k)
+            if obj and obj:IsA("ValueBase") and tostring(obj.Value) ~= "" then return tostring(obj.Value) end
+        end
+    end
+    return "${gp.zone}"
+end
+
+local function detectState()
+    local ch = lp.Character
+    if ch then
+        for _, c in ipairs(ch:GetChildren()) do
+            if c:IsA("Tool") and isEggName(c.Name) then return "Carrying Egg" end
+        end
+        local hum = ch:FindFirstChildOfClass("Humanoid")
+        if hum and hum.MoveDirection.Magnitude > 0.1 then return "Running" end
+    end
+    return "Online"
+end
+
+-- ดึงตัวเลขสำรองจาก HUD (PlayerGui) เผื่อเกมเก็บเงิน/จำนวนวิ่งไว้ฝั่ง Client GUI
+local function readGuiNumber(keywords)
+    local pg = lp:FindFirstChild("PlayerGui")
+    if not pg then return 0 end
+    local best = 0
+    pcall(function()
+        for _, obj in ipairs(pg:GetDescendants()) do
+            if obj:IsA("TextLabel") and obj.Visible and obj.Text and obj.Text ~= "" and #obj.Text <= 28 then
+                local ctx = (obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "") .. " " .. obj.Text):lower()
+                for _, kw in ipairs(keywords) do
+                    if ctx:find(kw, 1, true) then
+                        local numPart = obj.Text:match("[%$]?([%d,%.]+%s*[kKmMbBtTqQaAiI]*)")
+                        local n = parseNum(numPart)
+                        if n and n > best then best = n end
+                        break
+                    end
+                end
+            end
+        end
+    end)
+    return best
+end
+
+-- สแกนไข่ที่วางอยู่ในฐาน/Plot ของไอดีนี้บน Workspace ด้วย
+local function scanPlotEggs(existingArr)
+    local seen = {}
+    for _, e in ipairs(existingArr) do
+        seen[tostring(e.name) .. "|" .. tostring(e.mutation or "Normal")] = e
+    end
+    local extraTotal = 0
+    pcall(function()
+        local plotRoots = { "Plots", "Bases", "MyPlots", "PlayerPlots", "Islands" }
+        for _, rn in ipairs(plotRoots) do
+            local root = workspace:FindFirstChild(rn)
+            if root then
+                for _, plot in ipairs(root:GetChildren()) do
+                    local ownerAttr = plot:GetAttribute("Owner") or plot:GetAttribute("OwnerName") or plot:GetAttribute("UserId")
+                    local ownerVal = plot:FindFirstChild("Owner") or plot:FindFirstChild("OwnerName")
+                    local isMine = (tostring(ownerAttr) == lp.Name or tostring(ownerAttr) == tostring(lp.UserId))
+                        or (ownerVal and ownerVal:IsA("ValueBase") and (tostring(ownerVal.Value) == lp.Name or tostring(ownerVal.Value) == tostring(lp.UserId)))
+                        or plot.Name:lower():find(lp.Name:lower(), 1, true) ~= nil
+                    if isMine then
+                        for _, d in ipairs(plot:GetDescendants()) do
+                            if (d:IsA("Model") or d:IsA("Tool") or d:IsA("BasePart")) and isEggName(d.Name) and #existingArr < 80 then
+                                local mut = tostring(d:GetAttribute("Mutation") or d:GetAttribute("Aura") or "Normal")
+                                local rarity = tostring(d:GetAttribute("Rarity") or "Common")
+                                local weight = tonumber(d:GetAttribute("Weight")) or 0
+                                local key = d.Name .. "|" .. mut
+                                if seen[key] then
+                                    seen[key].qty = seen[key].qty + 1
+                                else
+                                    local obj = { name = d.Name, rarity = rarity, mutation = mut, weight = weight, status = "กำลังโต", qty = 1 }
+                                    seen[key] = obj
+                                    table.insert(existingArr, obj)
+                                end
+                                extraTotal = extraTotal + 1
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    return extraTotal
+end
+
+local lastStatus = nil
+local lastEggTotal = -1
+local failStreak = 0
+local seq = 0
+local printedDebug = false
+
 local function sendTelemetry()
     local cfg = getgenv().HKT_CONFIG
     if not cfg or not cfg.LIVE then return end
+    seq = seq + 1
+    local hbNow = math.floor(os.time() * 1000)
+
+    local coins = readBestStat(${gp.coins})
+    if coins == 0 then coins = readGuiNumber({"coin", "cash", "money", "$", "dollar"}) end
+    local runs = readBestStat(${gp.runs})
+    if runs == 0 then runs = readGuiNumber({"run", "steal", "lap"}) end
+    local statStolen = readBestStat({"stolen", "eggsstolen", "totaleggs", "eggscollected"})
+    if statStolen == 0 then statStolen = readGuiNumber({"stolen", "egg"}) end
+    local statItems = readBestStat(${gp.items})
+    local speed = readBestStat({"speed", "walkspeed"})
+    if speed == 0 then speed = readGuiNumber({"speed"}) end
+
+    local eggsArr, itemsArr, scannedEggTotal, scannedItemTotal = scanEggsAndItems()
+    local plotEggCount = scanPlotEggs(eggsArr)
+    local totalScannedEggs = scannedEggTotal + plotEggCount
+    local eggCount = totalScannedEggs > 0 and totalScannedEggs or statStolen
+    local itemCount = scannedItemTotal > 0 and scannedItemTotal or statItems
+    local zoneName = detectZone()
+    local pState = detectState()
+
+    if not printedDebug then
+        printedDebug = true
+        print(string.format("[HKT Debug] %s | coins=%s runs=%s eggs=%s (inv=%s plot=%s) items=%s speed=%s zone=%s",
+            lp.Name, tostring(coins), tostring(runs), tostring(eggCount), tostring(scannedEggTotal), tostring(plotEggCount), tostring(itemCount), tostring(speed), tostring(zoneName)))
+    end
+
     local payload = {
         room = cfg.ROOM,
         pc = cfg.PC,
         payload = {
+            map = {
+                serverId = tostring(game.JobId):sub(1, 10) ~= "" and tostring(game.JobId):sub(1, 10) or tostring(game.PlaceId)
+            },
+            eggs = eggsArr,
+            items = itemsArr,
             accounts = {{
-                owner = lp.Name,
+                owner = cfg.OWNER,
+                robloxUser = lp.Name,
                 pc = cfg.PC,
                 user = lp.Name,
                 gameId = cfg.GAME,
-                coins = readStat(${gp.coins}),
-                runs = readStat(${gp.runs}),
-                items = readStat(${gp.items}),
-                zone = "${gp.zone}",
-                state = "Running",
+                coins = coins,
+                runs = runs,
+                stolen = eggCount,
+                items = itemCount,
+                speed = speed,
+                eggList = eggsArr,
+                itemList = itemsArr,
+                zone = zoneName,
+                state = pState,
                 status = "online",
+                heartbeat = hbNow,
+                seq = seq,
                 lastSync = "just now"
             }}
         }
     }
+
     local ok, res = pcall(req, {
         Url = cfg.URL,
         Method = "POST",
@@ -3660,17 +4300,36 @@ local function sendTelemetry()
         },
         Body = HttpService:JSONEncode(payload)
     })
-    if ok and res then
-        if res.StatusCode == 200 then
-            print("[HKT] Synced OK (" .. lp.Name .. ")")
-        else
-            warn("[HKT] Failed HTTP " .. tostring(res.StatusCode) .. " — check TOKEN / URL")
+
+    if ok and res and (res.StatusCode == 200 or res.StatusCode == 201 or res.StatusCode == 204) then
+        failStreak = 0
+        if lastStatus ~= "ok" then
+            playSound("ok")
+            notify(
+                "HKT.HOST เชื่อมต่อสำเร็จ ✅",
+                string.format("%s | เงิน %s | ไข่ %s | วิ่ง %s", lp.Name, tostring(coins), tostring(eggCount), tostring(runs)),
+                5
+            )
+            print("[HKT] Synced OK (" .. lp.Name .. ") coins=" .. tostring(coins) .. " eggs=" .. tostring(eggCount) .. " runs=" .. tostring(runs))
+        elseif lastEggTotal >= 0 and eggCount > lastEggTotal then
+            playSound("egg")
+            notify("ได้ไข่ใหม่ 🥚", string.format("%s +%d ฟอง (รวม %d)", lp.Name, eggCount - lastEggTotal, eggCount), 4)
         end
+        lastEggTotal = eggCount
+        lastStatus = "ok"
     else
-        warn("[HKT] Request error: " .. tostring(res))
+        failStreak = failStreak + 1
+        local reason = (ok and res) and ("HTTP " .. tostring(res.StatusCode)) or tostring(res)
+        if lastStatus ~= "err" then
+            playSound("err")
+            notify("HKT.HOST ส่งข้อมูลไม่สำเร็จ ❌", reason .. " — เช็ก TOKEN / URL", 7)
+        end
+        warn("[HKT] Failed (" .. tostring(failStreak) .. "): " .. reason)
+        lastStatus = "err"
     end
 end
 
+notify("HKT.HOST กำลังเริ่มทำงาน...", "กำลังดึงข้อมูลไอดี " .. lp.Name .. " ส่งขึ้นเว็บ", 3)
 task.spawn(function()
     while getgenv().HKT_CONFIG and getgenv().HKT_CONFIG.LIVE do
         sendTelemetry()
@@ -3860,32 +4519,9 @@ end)`;
     const RARITY_RANK = { Divine: 9, Eternal: 8, Secret: 7, Cosmic: 6, Mythic: 5, Legendary: 4, Epic: 3, Rare: 2, Common: 1 };
 
     function ensureAccountEggs(acc) {
-      if (Array.isArray(acc.eggList) && acc.eggList.length > 0) return acc.eggList;
-      const pool = saeState.eggs.filter((e) => RARITY_RANK[e.rarity] >= 2);
-      const count = 11 + Math.floor(Math.random() * 5);
-      const list = [];
-      for (let i = 0; i < count; i++) {
-        const base = pool[Math.floor(Math.random() * pool.length)];
-        const mut = EGG_MUTATIONS[Math.floor(Math.random() * EGG_MUTATIONS.length)];
-        const mutMult = mut === 'Rainbow' ? 3.5 : mut === 'Aurora' ? 3.2 : mut === 'Candycane' || mut === 'Frostbite' ? 3.0 : mut === 'Golden' || mut === 'Dark Matter' || mut === 'Spirit Bloom' ? 2.5 : 1;
-        const unitRate = (base.income || getDefaultEggIncome(base.rarity)) * mutMult;
-        const status = i < 2 ? 'พร้อมฟัก' : (i === 2 ? 'กำลังโต' : 'ในกระเป๋า');
-        const weight = Math.floor(1500 + Math.random() * 280000);
-        list.push({
-          id: `${acc.user}_${i}_${Date.now()}`,
-          name: base.name,
-          rarity: base.rarity,
-          status,
-          mutation: mut,
-          rate: unitRate,
-          weight,
-          c1: base.c1,
-          c2: base.c2,
-          sym: base.sym
-        });
-      }
-      acc.eggList = list;
-      return list;
+      if (!acc) return [];
+      if (!Array.isArray(acc.eggList)) acc.eggList = [];
+      return acc.eggList;
     }
 
     function openAccountModal(username) {
@@ -4061,7 +4697,7 @@ end)`;
               <td class="py-2.5 text-right font-mono font-semibold text-slate-700">${Number(e.weight || 0).toLocaleString()}</td>
             </tr>`;
           }).join('')
-        : `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">ไม่พบไข่ที่ค้นหา</td></tr>`;
+        : `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">${q ? 'ไม่พบไข่ที่ค้นหา' : 'ยังไม่มีรายการไข่ที่สคริปต์ส่งมาจากไอดีนี้ — รออัปเดตสด...'}</td></tr>`;
 
       const showFrom = filtered.length ? startIdx + 1 : 0;
       const showTo = Math.min(startIdx + ACC_PAGE_SIZE, filtered.length);
@@ -5905,8 +6541,42 @@ let activeHubGameId = null;
       const scriptGameSel = document.getElementById('script-game');
       if (scriptGameSel) scriptGameSel.addEventListener('change', () => updateScriptPreview(false));
       document.getElementById('script-endpoint').addEventListener('input', updateScriptPreview);
+      const scriptTokenEl = document.getElementById('script-token');
+      if (scriptTokenEl) {
+        scriptTokenEl.addEventListener('input', () => {
+          try { localStorage.setItem('hkt_worker_token', scriptTokenEl.value.trim()); } catch (_) {}
+          updateScriptPreview(false);
+        });
+      }
+      const scriptTokenToggle = document.getElementById('script-token-toggle');
+      if (scriptTokenToggle && scriptTokenEl) {
+        scriptTokenToggle.addEventListener('click', () => {
+          const isPwd = scriptTokenEl.type === 'password';
+          scriptTokenEl.type = isPwd ? 'text' : 'password';
+          scriptTokenToggle.innerHTML = isPwd ? '<i class="fa-regular fa-eye-slash text-xs"></i>' : '<i class="fa-regular fa-eye text-xs"></i>';
+        });
+      }
       document.getElementById('toggle-delta').addEventListener('change', updateScriptPreview);
       document.getElementById('toggle-safe').addEventListener('change', updateScriptPreview);
+      const tSound = document.getElementById('toggle-sound');
+      if (tSound) tSound.addEventListener('change', updateScriptPreview);
+      const tNotify = document.getElementById('toggle-notify');
+      if (tNotify) tNotify.addEventListener('change', updateScriptPreview);
+      const webSoundBtn = document.getElementById('sound-alert-btn');
+      if (webSoundBtn) {
+        syncWebSoundBtn();
+        webSoundBtn.addEventListener('click', () => {
+          webSoundEnabled = !webSoundEnabled;
+          try { localStorage.setItem('hkt_web_sound', webSoundEnabled ? '1' : '0'); } catch (_) {}
+          syncWebSoundBtn();
+          if (webSoundEnabled) {
+            playWebAlert('ok');
+            showToast(state.lang === 'th' ? 'เปิดเสียงแจ้งเตือนแล้ว' : 'Sound alerts enabled');
+          } else {
+            showToast(state.lang === 'th' ? 'ปิดเสียงแจ้งเตือนแล้ว' : 'Sound alerts muted');
+          }
+        });
+      }
 
       document.getElementById('script-copy').addEventListener('click', () => {
         const text = document.getElementById('script-code').textContent;
@@ -5960,14 +6630,30 @@ let activeHubGameId = null;
       saeState.eventClockTimer = setInterval(() => {
         if (state.activeView === 'steal-an-egg') {
           renderEventSchedule();
-          document.querySelectorAll('[data-live-status-user]').forEach((el) => {
-            const acc = saeState.accounts.find((a) => a.user === el.dataset.liveStatusUser);
-            if (!acc) return;
-            const info = getAccStatusInfo(acc);
-            const lbl = el.querySelector('.live-status-label');
-            if (lbl) lbl.textContent = info.label;
+          let anyFlippedOffline = false;
+          saeState.accounts.forEach((acc) => {
+            const wasOnline = acc.status === 'online';
+            ensureAccTimestamps(acc);
+            if (wasOnline && acc.status === 'offline') anyFlippedOffline = true;
           });
-          renderSaeServerAlertBar(getVisibleAccounts());
+          if (anyFlippedOffline) {
+            playWebAlert('err');
+            renderStealAnEgg(false);
+          } else {
+            document.querySelectorAll('[data-live-status-user]').forEach((el) => {
+              const acc = saeState.accounts.find((a) => a.user === el.dataset.liveStatusUser);
+              if (!acc) return;
+              const info = getAccStatusInfo(acc);
+              const lbl = el.querySelector('.live-status-label');
+              if (lbl) lbl.textContent = info.label;
+            });
+            document.querySelectorAll('[data-live-sync-user]').forEach((el) => {
+              const acc = saeState.accounts.find((a) => a.user === el.dataset.liveSyncUser);
+              if (!acc || !acc.lastHeartbeatTs) return;
+              el.textContent = fmtRelativeTime(acc.lastHeartbeatTs);
+            });
+            renderSaeServerAlertBar(getVisibleAccounts());
+          }
         } else if (state.activeView === 'game-hub' && activeHubGameId && GAME_HUB_DATA[activeHubGameId]) {
           const hAccs = GAME_HUB_DATA[activeHubGameId].accounts;
           document.querySelectorAll('[data-hub-live-status]').forEach((el) => {
