@@ -714,14 +714,8 @@
                 <p class="text-xs text-slate-500" data-i18n="sae.accSubtitle">คลิกที่แถวบัญชีเพื่อเปิดหน้าต่างดูไข่ทั้งหมดแบบเรียลไทม์</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button id="sim-disconnect-btn" type="button" title="จำลองบัญชีหลุดออกจากเซิร์ฟเวอร์ (ไม่ได้รันสคริปต์)"
-                  class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-100">
-                  <i class="fa-solid fa-plug-circle-xmark"></i><span>จำลองหลุด</span>
-                </button>
-                <button id="sim-restart-btn" type="button" title="จำลองเซิร์ฟเวอร์รีสตาร์ท"
-                  class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 transition-colors hover:bg-amber-100">
-                  <i class="fa-solid fa-rotate"></i><span>จำลองรีเซิร์ฟ</span>
-                </button>
+                <button id="sim-disconnect-btn" type="button" class="hidden" aria-hidden="true"></button>
+                <button id="sim-restart-btn" type="button" class="hidden" aria-hidden="true"></button>
                 <button id="open-recent-eggs-btn" type="button"
                   class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200 transition-colors hover:bg-emerald-100">
                   <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot"></span>
