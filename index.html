@@ -3535,8 +3535,8 @@
             ${egg.extraBuff ? `<span class="mt-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-700">${escapeHtml(egg.extraBuff)}</span>` : ''}
             ${Number(egg.weight || 0) > 0 ? `<div class="mt-1 text-[10px] font-bold text-slate-600">น้ำหนัก ${Number(egg.weight).toLocaleString(undefined, { maximumFractionDigits: 2 })} kg</div>` : ''}
             <div class="mt-1 text-sm font-extrabold tabular-nums text-sky-700">x${Number(egg.qty || 0).toLocaleString()}</div>
-            <div class="mt-0.5 text-[10px] font-extrabold text-emerald-600">${fmtMoney((egg.income || getDefaultEggIncome(egg.rarity)) * Number(egg.qty || 0))}/s</div>
-            <div class="text-[9px] font-semibold text-slate-400">${fmtMoney(egg.income || getDefaultEggIncome(egg.rarity))}/s · ${egg.obtainedAt || '-'}</div>
+            <div class="mt-0.5 text-[10px] font-extrabold ${Number(egg.income || 0) > 0 ? 'text-emerald-600' : 'text-slate-400'}">${Number(egg.income || 0) > 0 ? fmtMoney(Number(egg.income) * Number(egg.qty || 0)) + '/s' : 'รอค่า $/s'}</div>
+            <div class="text-[9px] font-semibold text-slate-400">${Number(egg.income || 0) > 0 ? fmtMoney(Number(egg.income)) + '/s' : '-'} · ${egg.obtainedAt || '-'}</div>
           </div>
         `;
       }).join('');
@@ -4547,7 +4547,8 @@ local KNOWN_MUTATIONS = {
     "Dark Matter", "Spirit Bloom", "Rainbow", "Golden", "Gold", "Diamond", "Emerald", "Ruby",
     "Aurora", "Frostbite", "Arctic", "Wanted", "Blacklisted", "Thunderous", "Copper", "Abducted",
     "Galaxy", "Cosmic", "Radioactive", "Frozen", "Lava", "Shadow", "Crystal", "Neon", "Glitch",
-    "Electric", "Celestial", "Void", "Shiny", "Bloodmoon", "Haunted", "Candy", "Plasma"
+    "Electric", "Celestial", "Void", "Shiny", "Bloodmoon", "Haunted", "Candy", "Plasma",
+    "Alien", "Silver", "Scrambled", "DarkMatter"
 }
 
 local function readEggMeta(inst)
@@ -4583,24 +4584,63 @@ local function readEggMeta(inst)
     mutation = pickStr({ "Mutation", "Aura", "Variant", "Element", "Prefix" }) or mutation
     extraBuff = pickStr({ "ExtraBuff", "Buff", "Buffs", "Trait", "Traits", "Enchant", "Modifier", "Mutations" }) or extraBuff
     weight = pickNum({ "Weight", "WeightKg", "KG", "Kg", "Mass", "Size" }) or weight
-    income = pickNum({ "Income", "CashPerSec", "MoneyPerSec", "CPS", "PerSec", "Rate", "Earnings", "MPS", "ValuePerSec", "IncomePerSec" }) or income
+    income = pickNum({ "Income", "CashPerSec", "MoneyPerSec", "CPS", "PerSec", "Rate", "Earnings", "MPS", "ValuePerSec", "IncomePerSec", "BaseIncome", "CurrentIncome", "Money", "Cash", "Profit" }) or income
+    if not income or income <= 0 then
+        local function isIncomeKey(k)
+            local lk = tostring(k or ""):lower()
+            if lk:find("cost") or lk:find("price") or lk:find("buy") or lk:find("shop") or lk:find("upgrade") or lk:find("multi") or lk:find("chance") or lk:find("weight") then
+                return false
+            end
+            return lk:find("income") or lk:find("persec") or lk:find("persecond") or lk:find("cps") or lk:find("mps")
+                or lk:find("rate") or lk:find("earning") or lk:find("money") or lk:find("cash") or lk:find("profit")
+                or lk:find("revenue") or lk:find("produce")
+        end
+        pcall(function()
+            for k, v in pairs(inst:GetAttributes()) do
+                if isIncomeKey(k) then
+                    local n = parseNum(v)
+                    if n and n > 0 then income = n; break end
+                end
+            end
+            if not income or income <= 0 then
+                for _, ch in ipairs(inst:GetChildren()) do
+                    if ch:IsA("ValueBase") and isIncomeKey(ch.Name) then
+                        local n = parseNum(ch.Value)
+                        if n and n > 0 then income = n; break end
+                    end
+                end
+            end
+        end)
+    end
 
-    -- อ่านเพิ่มเติมจาก BillboardGui / SurfaceGui ที่ติดอยู่บนไข่ (แม่นยำกับค่าที่โชว์จริงในเกม)
+    -- อ่านเพิ่มเติมจาก BillboardGui / SurfaceGui บนไข่ (และฐานที่วางไข่ถ้ามี)
     pcall(function()
         local buffsFound = {}
         if extraBuff ~= "" then table.insert(buffsFound, extraBuff) end
-        for _, d in ipairs(inst:GetDescendants()) do
-            if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
-                local clean = d.Text:gsub("<[^>]->", ""):match("^%s*(.-)%s*$")
-                local low = clean:lower()
-                -- ค่าทำเงินต่อวินาที เช่น "$1.25M/s", "45.3B/s", "12Qa/s"
-                if (income == nil or income == 0) and (low:find("/s") or low:find("per sec")) then
-                    local part = clean:match("[%$]?([%d,%.]+%s*[kKmMbBtTqQaAiIsSpP]*)%s*/[sS]")
-                    if part then
-                        local n = parseNum(part)
-                        if n and n > 0 then income = n end
-                    end
+        local scanTargets = { inst }
+        if inst.Parent and (inst.Parent:IsA("Model") or inst.Parent:IsA("BasePart")) and inst.Parent.Name:lower() ~= "workspace" then
+            table.insert(scanTargets, inst.Parent)
+        end
+        local labels = {}
+        for _, tgt in ipairs(scanTargets) do
+            for _, d in ipairs(tgt:GetDescendants()) do
+                if d:IsA("TextLabel") and d.Text and d.Text ~= "" then
+                    table.insert(labels, d)
                 end
+            end
+        end
+        for _, d in ipairs(labels) do
+            local clean = d.Text:gsub("<[^>]->", ""):match("^%s*(.-)%s*$")
+            local low = clean:lower()
+            -- ค่าทำเงินต่อวินาที เช่น "$1.25M/s", "$1.2M / sec", "+45.3B/s", "12Qa/s"
+            if (income == nil or income == 0) and (low:find("/s") or low:find("/%s*s") or low:find("per sec")) then
+                local part = clean:match("[%$%+]?([%d,%.]+%s*[kKmMbBtTqQaAiIsSpP]*)%s*/%s*[sS]")
+                    or clean:match("[%$%+]?([%d,%.]+%s*[kKmMbBtTqQaAiIsSpP]*)%s*[pP][eE][rR]%s*[sS]")
+                if part then
+                    local n = parseNum(part)
+                    if n and n > 0 then income = n end
+                end
+            end
                 -- น้ำหนัก เช่น "12.4 kg", "8.25KG"
                 if weight == 0 and low:find("kg") then
                     local wPart = clean:match("([%d,%.]+)%s*[kK][gG]")
@@ -4618,14 +4658,13 @@ local function readEggMeta(inst)
                         end
                     end
                 end
-                -- บัพ / มิวเทชันที่ติดมา
-                for _, m in ipairs(KNOWN_MUTATIONS) do
-                    if low:find(m:lower(), 1, true) then
-                        if mutation == "Normal" then
-                            mutation = m
-                        elseif m ~= mutation and not table.find(buffsFound, m) then
-                            table.insert(buffsFound, m)
-                        end
+            -- บัพ / มิวเทชันที่ติดมา
+            for _, m in ipairs(KNOWN_MUTATIONS) do
+                if low:find(m:lower(), 1, true) then
+                    if mutation == "Normal" then
+                        mutation = m
+                    elseif m ~= mutation and not table.find(buffsFound, m) then
+                        table.insert(buffsFound, m)
                     end
                 end
             end
@@ -4684,7 +4723,7 @@ local function scanEggsAndItems()
     end
 
     local QTY_KEYS = { "Quantity", "Qty", "Amount", "Count", "Stacks", "Stack", "Owned", "Charges", "Uses", "Total", "Number", "Value", "Level" }
-    local function readInstQty(inst)
+    local function readInstQty(inst, allowChildCount)
         if not inst then return 1 end
         if inst:IsA("ValueBase") then
             local v = parseNum(inst.Value)
@@ -4710,7 +4749,7 @@ local function scanEggsAndItems()
             local n = tonumber(fromName)
             if n and n > 0 then return n end
         end
-        if inst:IsA("Folder") or inst:IsA("Configuration") then
+        if allowChildCount ~= false and (inst:IsA("Folder") or inst:IsA("Configuration")) then
             local childCount = 0
             for _, ch in ipairs(inst:GetChildren()) do
                 if not ch:IsA("ValueBase") and not ch:IsA("Script") and not ch:IsA("LocalScript") then
@@ -4734,7 +4773,7 @@ local function scanEggsAndItems()
         local nm = inst.Name
         if forceEgg or isEggName(nm) or hasEggAttrs(inst) then
             local rarity, mut, extraBuff, weight, inc = readEggMeta(inst)
-            local qty = readInstQty(inst)
+            local qty = readInstQty(inst, false)
             addEgg(nm, qty, rarity, mut, weight, statusHint, inc, extraBuff)
         elseif inst:IsA("Tool") then
             addItem(nm, readInstQty(inst))
@@ -4756,7 +4795,7 @@ local function scanEggsAndItems()
     end)
 
     -- โฟลเดอร์คลังไข่ / ไอเทม / บัพ ใน LocalPlayer และ Data
-    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "BaseEggs", "Collection", "Hatchery", "Pets", "Storage", "Items", "OwnedItems", "Gears", "Rods", "Tools", "Boosters", "Buffs", "Auras", "Potions", "ActiveBuffs", "Mutations", "OwnedMutations" }
+    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "BaseEggs", "Hatchery", "Storage", "Items", "OwnedItems", "Gears", "Rods", "Tools", "Boosters", "Buffs", "Auras", "Potions", "ActiveBuffs", "Mutations", "OwnedMutations" }
     local function scanFolder(f, hint)
         if not f then return end
         local fnLow = f.Name:lower()
@@ -4880,8 +4919,16 @@ local function scanPlotEggs(existingArr)
                         or plot.Name:lower():find(lp.Name:lower(), 1, true) ~= nil
                         or plot.Name:lower():find(dn:lower(), 1, true) ~= nil
                     if isMine then
+                        local countedModels = {}
                         for _, d in ipairs(plot:GetDescendants()) do
-                            if (d:IsA("Model") or d:IsA("Tool") or d:IsA("BasePart")) and isEggName(d.Name) and #existingArr < 80 then
+                            local insideCounted = false
+                            local cur = d.Parent
+                            while cur and cur ~= plot do
+                                if countedModels[cur] then insideCounted = true; break end
+                                cur = cur.Parent
+                            end
+                            if not insideCounted and (d:IsA("Model") or d:IsA("Tool") or d:IsA("BasePart")) and isEggName(d.Name) and #existingArr < 80 then
+                                if d:IsA("Model") or d:IsA("Tool") then countedModels[d] = true end
                                 local rarity, mut, extraBuff, weight, inc = readEggMeta(d)
                                 local key = d.Name .. "|" .. mut .. "|" .. (extraBuff or "")
                                 if seen[key] then
