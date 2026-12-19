@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HKT.HOST — Live Bridge</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;background:#090b10;color:#eef2f7;margin:0;padding:24px}
+    .box{max-width:720px;margin:0 auto;background:#111520;border:1px solid #263042;border-radius:14px;padding:20px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    input,button{padding:10px 12px;border-radius:8px;border:1px solid #334155;background:#0b0e16;color:#fff}
+    button{cursor:pointer;background:#2563eb;border-color:#2563eb;font-weight:600}
+    pre{background:#07090e;padding:12px;border-radius:8px;overflow:auto;font-size:12px;border:1px solid #1e293b}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>HKT.HOST Live Bridge</h2>
+    <div class="row">
+      <input id="workerUrl" style="flex:1;min-width:260px" placeholder="https://hkt-worker.xxx.workers.dev" />
+      <input id="roomId" style="width:130px" value="HKT-MAIN" />
+      <button id="btnDiscord">Discord Login</button>
+      <button id="btnPoll">ดึงสถานะ</button>
+    </div>
+    <pre id="out">พร้อมเชื่อมต่อ Worker...</pre>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+    if (hashParams.get("auth") === "ok") {
+      localStorage.setItem("hkt_session", JSON.stringify({
+        user: hashParams.get("user"),
+        role: hashParams.get("role"),
+        room: hashParams.get("room"),
+        session: hashParams.get("session")
+      }));
+    }
+
+    const savedUrl = localStorage.getItem("hkt_worker_url") || "";
+    if (savedUrl) $("workerUrl").value = savedUrl;
+
+    async function loadState() {
+      const base = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const room = ($("roomId").value.trim() || "HKT-MAIN").toUpperCase();
+      if (!base) return;
+      localStorage.setItem("hkt_worker_url", base);
+      const res = await fetch(`${base}/api/rooms/${encodeURIComponent(room)}/state`);
+      const data = await res.json();
+      const session = JSON.parse(localStorage.getItem("hkt_session") || "null");
+      $("out").textContent = JSON.stringify({ session, state: data }, null, 2);
+    }
+
+    $("btnDiscord").addEventListener("click", () => {
+      const base = $("workerUrl").value.trim().replace(/\/+$/, "");
+      const room = ($("roomId").value.trim() || "HKT-MAIN").toUpperCase();
+      if (!base) return alert("กรอก Worker URL ก่อน");
+      localStorage.setItem("hkt_worker_url", base);
+      const returnTo = encodeURIComponent(location.origin + location.pathname);
+      location.href = `${base}/backend/auth/discord?required_role=host&room=${encodeURIComponent(room)}&return_to=${returnTo}`;
+    });
+
+    $("btnPoll").addEventListener("click", () => loadState().catch((e) => { $("out").textContent = e.message; }));
+    setInterval(() => loadState().catch(() => {}), 5000);
+    loadState().catch(() => {});
+  </script>
+</body>
+</html>
