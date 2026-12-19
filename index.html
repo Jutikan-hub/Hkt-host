@@ -2319,7 +2319,7 @@
       return `${secs} วินาที`;
     }
 
-    const OFFLINE_TIMEOUT_MS = 18000; // 18s without real script heartbeat => Offline
+    const OFFLINE_TIMEOUT_MS = 35000; // 35s without new script heartbeat => Offline (prevents flicker while running)
 
     function isAccReallyOnline(acc, now = Date.now()) {
       if (!acc || acc.status === 'offline' || acc.status === 'restarting') return false;
@@ -2864,13 +2864,25 @@
       }
     }
 
-    function fmtMoney(n) {
+    function fmtCompact(n, maxDec = 2) {
       const val = Number(n || 0);
-      if (val >= 1e12) return '$' + (val / 1e12).toFixed(2) + 'T';
-      if (val >= 1e9) return '$' + (val / 1e9).toFixed(2) + 'B';
-      if (val >= 1e6) return '$' + (val / 1e6).toFixed(2) + 'M';
-      if (val >= 1e3) return '$' + (val / 1e3).toFixed(2) + 'K';
-      return '$' + Math.round(val).toLocaleString();
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '-' : '';
+      const units = [
+        [1e24, 'Sp'], [1e21, 'Sx'], [1e18, 'Qi'], [1e15, 'Qa'],
+        [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']
+      ];
+      for (const [div, suf] of units) {
+        if (abs >= div) {
+          const raw = (abs / div).toFixed(maxDec).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+          return sign + raw + suf;
+        }
+      }
+      return Math.round(val).toLocaleString();
+    }
+
+    function fmtMoney(n) {
+      return '$' + fmtCompact(n, 2);
     }
 
     function getDefaultEggIncome(rarity) {
@@ -3121,21 +3133,20 @@
       const totalOnline = scopedAccounts.filter((a) => isAccReallyOnline(a)).length;
       const ownedEggsSum = saeState.eggs.reduce((sum, e) => sum + Math.max(0, Number(e.qty || 0)), 0);
       const accEggListSum = scopedAccounts.reduce((sum, a) => sum + (Array.isArray(a.eggList) ? a.eggList.reduce((s, e) => s + Math.max(1, Number(e.qty || 1)), 0) : 0), 0);
-      const totalInv = activePcFilter === 'ALL' ? Math.max(ownedEggsSum, accEggListSum) : (accEggListSum || totalStolen);
+      const accInvSum = scopedAccounts.reduce((sum, a) => sum + Math.max(0, Number(a.invEggs ?? a.eggCount ?? 0)), 0);
+      const totalInv = activePcFilter === 'ALL' ? Math.max(ownedEggsSum, accEggListSum, accInvSum) : Math.max(accEggListSum, accInvSum);
+      const lastCoinsDelta = Number(saeState.lastCoinsDelta || 0);
 
-      const elapsedMin = Math.max((Date.now() - saeState.startedAt) / 60000, 0.2);
-      const runsPerMin = (Math.max(0, totalRuns - 290) / elapsedMin).toFixed(1);
-
-      document.getElementById('kpi-coins').textContent = totalCoins.toLocaleString();
-      document.getElementById('kpi-coins-delta').textContent = `+${(saeState.lastCoinsDelta || 0).toLocaleString()} last`;
-      document.getElementById('kpi-runs').textContent = totalRuns.toLocaleString();
-      document.getElementById('kpi-runs-rate').textContent = `${runsPerMin}/min`;
-      document.getElementById('kpi-items').textContent = totalItems.toLocaleString();
-      document.getElementById('kpi-items-delta').textContent = `${saeState.lastItemsDelta || 0} last`;
-      document.getElementById('kpi-stolen').textContent = totalStolen.toLocaleString();
+      document.getElementById('kpi-coins').textContent = fmtMoney(totalCoins);
+      document.getElementById('kpi-coins-delta').textContent = `+${fmtMoney(lastCoinsDelta)} last`;
+      document.getElementById('kpi-runs').textContent = fmtCompact(totalRuns);
+      document.getElementById('kpi-runs-rate').textContent = totalRuns >= 1000 ? 'Speed / ความเร็วสด' : 'กำลังอัปเดตสด';
+      document.getElementById('kpi-items').textContent = fmtCompact(totalItems);
+      document.getElementById('kpi-items-delta').textContent = `${fmtCompact(saeState.lastItemsDelta || 0)} last`;
+      document.getElementById('kpi-stolen').textContent = fmtCompact(totalStolen);
       document.getElementById('kpi-online').textContent = totalOnline.toLocaleString();
       document.getElementById('kpi-total-acc').textContent = state.userRole === 'admin' ? (activePcFilter === 'ALL' ? `${scopedAccounts.length} accounts (All)` : `${scopedAccounts.length} acc · ${activePcFilter}`) : `${scopedAccounts.length} บัญชีของคุณ`;
-      document.getElementById('kpi-inv').textContent = totalInv.toLocaleString();
+      document.getElementById('kpi-inv').textContent = fmtCompact(totalInv);
 
       // Map Overview
       document.getElementById('map-server-id').textContent = saeState.map.serverId || 'SRV-TH-01';
@@ -3316,10 +3327,10 @@
               <span class="rounded-lg bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200">${acc.state || 'Running'}</span>
             </td>
             <td class="px-3 py-2.5 text-[11px] font-semibold text-slate-600">${acc.zone || '-'}</td>
-            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-cyan-700">${Number(acc.runs || 0).toLocaleString()}</td>
-            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-indigo-700">${Number(acc.items || 0).toLocaleString()}</td>
-            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-amber-600">${Number(acc.coins || 0).toLocaleString()}</td>
-            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-sky-700">${Number(acc.stolen || 0).toLocaleString()}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-cyan-700">${fmtCompact(acc.runs || 0)}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-indigo-700">${fmtCompact(acc.items || 0)}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-amber-600">${fmtMoney(acc.coins || 0)}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold tabular-nums text-sky-700">${fmtCompact(acc.stolen || 0)}</td>
             <td class="px-3 py-2.5 text-right text-[11px] font-medium text-slate-500"><span data-live-sync-user="${escapeHtml(acc.user)}">${acc.lastHeartbeatTs ? fmtRelativeTime(acc.lastHeartbeatTs) : (acc.lastSync || '-')}</span></td>
             <td class="rounded-r-2xl px-3 py-2.5 text-center">
               <button type="button" data-share-game="steal-an-egg" data-share-acc="${escapeHtml(acc.user)}" data-share-pc="${escapeHtml(acc.pc)}" title="แชร์บัญชีนี้แบบ Spectator ให้ลูกค้า"
@@ -3524,12 +3535,17 @@
       }
 
       if (Array.isArray(payload.items)) {
+        const isLiveSnapshot = !payload.items.some((x) => x && x.add != null);
+        const liveItemNames = new Set();
         payload.items.forEach((iIn) => {
           if (!iIn || !iIn.name) return;
-          const existing = saeState.items.find((i) => i.name === iIn.name);
+          const nm = String(iIn.name).trim();
+          if (!nm) return;
+          liveItemNames.add(nm);
+          const existing = saeState.items.find((i) => i.name === nm);
           if (existing) {
             const prev = Number(existing.qty || 0);
-            const next = iIn.add != null ? prev + Number(iIn.add) : Number(iIn.qty ?? prev);
+            const next = iIn.add != null ? prev + Number(iIn.add) : Math.max(0, Number(iIn.qty ?? 0));
             const d = Math.max(0, next - prev);
             existing.delta = d;
             existing.qty = next;
@@ -3540,13 +3556,23 @@
               pushLogEvent('item', `${existing.name} +${d} (รวม x${existing.qty})`);
             }
           } else {
-            const qty = Number(iIn.qty ?? iIn.add ?? 1);
-            saeState.items.push({ name: iIn.name, cat: iIn.cat || 'Boosters', qty, delta: qty, iconType: 'gem' });
-            itemsDelta += qty;
-            saeState.updatedItems.add(iIn.name);
-            pushLogEvent('item', `ไอเทมใหม่ ${iIn.name} x${qty}`);
+            const qty = Math.max(0, Number(iIn.qty ?? iIn.add ?? 0));
+            if (qty > 0) {
+              saeState.items.push({ name: nm, cat: iIn.cat || 'Boosters', qty, delta: qty, iconType: 'gem' });
+              itemsDelta += qty;
+              saeState.updatedItems.add(nm);
+              pushLogEvent('item', `ไอเทม/บัพใหม่ ${nm} x${qty}`);
+            }
           }
         });
+        if (isLiveSnapshot) {
+          saeState.items.forEach((it) => {
+            if (!liveItemNames.has(it.name)) {
+              it.qty = 0;
+              it.delta = 0;
+            }
+          });
+        }
       }
 
       if (Array.isArray(payload.accounts)) {
@@ -3575,12 +3601,13 @@
             else if (aIn.stolen != null) existing.stolen = Number(aIn.stolen);
             if (aIn.itemsAdd != null) existing.items = Number(existing.items || 0) + Number(aIn.itemsAdd);
             else if (aIn.items != null) existing.items = Number(aIn.items);
+            if (aIn.invEggs != null) existing.invEggs = Number(aIn.invEggs);
+            else if (aIn.eggCount != null) existing.invEggs = Number(aIn.eggCount);
             if (aIn.owner) existing.owner = aIn.owner;
             if (aIn.robloxUser) existing.robloxUser = aIn.robloxUser;
             if (aIn.zone) existing.zone = aIn.zone;
             if (aIn.state) existing.state = aIn.state;
             if (aIn.pc) existing.pc = aIn.pc;
-            if (aIn.status) existing.status = aIn.status;
             if (aIn.speed != null) existing.speed = aIn.speed;
             if (aIn.income != null) existing.income = aIn.income;
             const remoteHb = Number(aIn.heartbeat || aIn.updatedAt || aIn.ts || 0);
@@ -3594,16 +3621,19 @@
 
             if (hbChanged || dataChanged || isFreshRemote || sourceLabel !== 'HTTPS') {
               const wasOffline = existing.status === 'offline';
-              existing.lastHeartbeatTs = (remoteHb > 0 && isFreshRemote) ? remoteHb : nowTs;
+              existing.lastHeartbeatTs = nowTs;
               if (remoteHb > 0) existing.lastRemoteHb = remoteHb;
               if (remoteSeq > 0) existing.lastRemoteSeq = remoteSeq;
-              existing.status = aIn.status || 'online';
-              if (wasOffline && existing.status === 'online') {
-                existing.onlineSinceTs = nowTs;
+              existing.status = (aIn.status === 'offline' || aIn.status === 'restarting') ? aIn.status : 'online';
+              if (existing.status === 'online') {
+                existing.hasConnectedOnce = true;
+                if (wasOffline || !existing.onlineSinceTs) existing.onlineSinceTs = nowTs;
                 existing.offlineSinceTs = null;
                 existing.disconnectReason = '';
-                playWebAlert('ok');
-                showToast(`${existing.user} กลับมาออนไลน์แล้ว`);
+                if (wasOffline) {
+                  playWebAlert('ok');
+                  showToast(`${existing.user} กลับมาออนไลน์แล้ว`);
+                }
               }
               existing.lastSync = 'เมื่อสักครู่';
             }
@@ -3611,7 +3641,8 @@
             if (existing.status === 'online' && !existing.onlineSinceTs) existing.onlineSinceTs = existing.lastHeartbeatTs || nowTs;
           } else {
             const remoteHbInit = Number(aIn.heartbeat || aIn.updatedAt || aIn.ts || 0);
-            const initHbTs = remoteHbInit > 0 ? remoteHbInit : nowTs;
+            const withinSkew = remoteHbInit > 0 && Math.abs(nowTs - remoteHbInit) <= 120000;
+            const initHbTs = (remoteHbInit > 0 && !withinSkew) ? remoteHbInit : nowTs;
             const initOnline = (aIn.status || 'online') === 'online' && (nowTs - initHbTs) <= OFFLINE_TIMEOUT_MS;
             const rawEggArrInit = Array.isArray(aIn.eggList) ? aIn.eggList : (Array.isArray(aIn.eggs) ? aIn.eggs : []);
             existing = {
@@ -3621,6 +3652,7 @@
               user: aIn.user,
               coins: Number(aIn.coins || aIn.cash || aIn.money || 0),
               stolen: Number(aIn.stolen || 0),
+              invEggs: Number(aIn.invEggs ?? aIn.eggCount ?? (Array.isArray(aIn.eggList) ? aIn.eggList.reduce((s, e) => s + Math.max(1, Number(e.qty || 1)), 0) : 0)),
               runs: Number(aIn.runs || aIn.steals || 0),
               items: Number(aIn.items || 0),
               zone: aIn.zone || 'Steal an Egg',
@@ -4048,16 +4080,19 @@ if not cfgInit.TOKEN or cfgInit.TOKEN == "" or cfgInit.TOKEN == "PUT_YOUR_TELEME
     return
 end
 
--- แปลงตัวเลขที่เกมจัดรูปแบบ เช่น "1,234", "$2.5K", "15.4M", "3.2B", "1.1T"
-local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, qa = 1e15, qi = 1e18 }
+-- แปลงตัวเลขที่เกมจัดรูปแบบ เช่น "$465.9Qa", "34.3T (x1K)", "15.4M", "3.2B", "1.1Qi"
+local SUFFIX = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, qa = 1e15, qi = 1e18, sx = 1e21, sp = 1e24 }
 local function parseNum(v)
     if type(v) == "number" then return v end
     if type(v) ~= "string" then return nil end
-    local s = v:lower():gsub("[,%$%s/s]", "")
-    local n, suf = s:match("^([%d%.]+)(%a*)$")
+    local clean = v:gsub("<[^>]->", ""):gsub("%b()", ""):gsub("/s", "")
+    local n, suf = clean:match("[%$%+%-]?%s*([%d,]+%.?%d*)%s*([a-zA-Z]*)")
+    if not n then return nil end
+    n = n:gsub(",", "")
     local base = tonumber(n)
     if not base then return nil end
-    if suf and SUFFIX[suf] then return math.floor(base * SUFFIX[suf]) end
+    suf = (suf or ""):lower()
+    if SUFFIX[suf] then return base * SUFFIX[suf] end
     return base
 end
 
@@ -4135,12 +4170,22 @@ local function scanEggsAndItems()
         end
         eggMap[key].qty = eggMap[key].qty + (tonumber(qty) or 1)
     end
+    local IGNORE_ITEM = {
+        cash = true, money = true, coin = true, coins = true, balance = true,
+        speed = true, walkspeed = true, runspeed = true, zone = true, level = true,
+        rebirth = true, rebirths = true, multiplier = true, music = true, sfx = true,
+        volume = true, setting = true, settings = true, sound = true, owned = true
+    }
     local function addItem(name, qty)
         if not name or name == "" then return end
+        local q = tonumber(qty) or 0
+        if q <= 0 then return end
+        local low = tostring(name):lower()
+        if IGNORE_ITEM[low] or low:find("money/s") or low:find("ความเร็ว") then return end
         if not itemMap[name] then
             itemMap[name] = { name = name, cat = classifyItem(name), qty = 0 }
         end
-        itemMap[name].qty = itemMap[name].qty + (tonumber(qty) or 1)
+        itemMap[name].qty = itemMap[name].qty + q
     end
 
     local function inspectInst(inst, statusHint)
@@ -4173,7 +4218,7 @@ local function scanEggsAndItems()
     end)
 
     -- โฟลเดอร์คลังไข่ / ไอเทมใน LocalPlayer
-    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "Pets", "Storage", "Items", "Gears", "Rods", "Tools", "Boosters" }
+    local invFolders = { "Eggs", "EggInventory", "Inventory", "OwnedEggs", "PlacedEggs", "BaseEggs", "Collection", "Hatchery", "Pets", "Storage", "Items", "OwnedItems", "Gears", "Rods", "Tools", "Boosters", "Buffs", "Auras", "Potions", "ActiveBuffs" }
     for _, fn in ipairs(invFolders) do
         local f = lp:FindFirstChild(fn)
         if f then
@@ -4267,9 +4312,11 @@ local function scanPlotEggs(existingArr)
                 for _, plot in ipairs(root:GetChildren()) do
                     local ownerAttr = plot:GetAttribute("Owner") or plot:GetAttribute("OwnerName") or plot:GetAttribute("UserId")
                     local ownerVal = plot:FindFirstChild("Owner") or plot:FindFirstChild("OwnerName")
-                    local isMine = (tostring(ownerAttr) == lp.Name or tostring(ownerAttr) == tostring(lp.UserId))
-                        or (ownerVal and ownerVal:IsA("ValueBase") and (tostring(ownerVal.Value) == lp.Name or tostring(ownerVal.Value) == tostring(lp.UserId)))
+                    local dn = lp.DisplayName or lp.Name
+                    local isMine = (tostring(ownerAttr) == lp.Name or tostring(ownerAttr) == dn or tostring(ownerAttr) == tostring(lp.UserId))
+                        or (ownerVal and ownerVal:IsA("ValueBase") and (tostring(ownerVal.Value) == lp.Name or tostring(ownerVal.Value) == dn or tostring(ownerVal.Value) == tostring(lp.UserId)))
                         or plot.Name:lower():find(lp.Name:lower(), 1, true) ~= nil
+                        or plot.Name:lower():find(dn:lower(), 1, true) ~= nil
                     if isMine then
                         for _, d in ipairs(plot:GetDescendants()) do
                             if (d:IsA("Model") or d:IsA("Tool") or d:IsA("BasePart")) and isEggName(d.Name) and #existingArr < 80 then
@@ -4295,8 +4342,126 @@ local function scanPlotEggs(existingArr)
     return extraTotal
 end
 
+-- เช็คว่า UI นี้อยู่ในปุ่ม/ร้านค้า/ตารางอันดับหรือไม่ เพื่อไม่ดึงราคาของมาเป็นเงินรวม
+local function isInsideNonHud(obj)
+    local cur = obj
+    for _ = 1, 8 do
+        if not cur or cur:IsA("PlayerGui") or cur == game then break end
+        if cur:IsA("GuiButton") then return true end
+        local nm = cur.Name:lower()
+        if nm:find("shop") or nm:find("store") or nm:find("market") or nm:find("upgrade") or nm:find("index")
+           or nm:find("leaderboard") or nm:find("playerlist") or nm:find("price") or nm:find("cost")
+           or nm:find("rebirth") or nm:find("modal") or nm:find("popup") or nm:find("spin") then
+            return true
+        end
+        if cur:IsA("ScreenGui") and not cur.Enabled then return true end
+        cur = cur.Parent
+    end
+    return false
+end
+
+-- อ่านค่าเงินรวมจริงจาก HUD เท่านั้น (ไม่นับ Money/s และไม่นับราคาในร้าน/ปุ่ม)
+local function readHudMoney()
+    local pg = lp:FindFirstChild("PlayerGui")
+    if not pg then return 0, 0, "" end
+    local bestVal, bestScore, bestLabel = 0, 0, ""
+    pcall(function()
+        local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1024, 768)
+        for _, obj in ipairs(pg:GetDescendants()) do
+            if obj:IsA("TextLabel") and obj.Visible and obj.Text and #obj.Text <= 28 then
+                local raw = obj.Text:gsub("<[^>]->", ""):match("^%s*(.-)%s*$")
+                if raw:find("%$") and not raw:lower():find("/s") and not raw:lower():find("%(x%d") and not isInsideNonHud(obj) then
+                    local n = parseNum(raw)
+                    if n and n >= 0 then
+                        local ctx = (obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "")):lower()
+                        local score = 1
+                        if ctx:find("money") or ctx:find("cash") or ctx:find("coin") or ctx:find("balance") or ctx:find("currency") or ctx:find("wallet") then
+                            score = 4
+                        elseif obj.AbsolutePosition.X < vp.X * 0.45 and obj.AbsolutePosition.Y > vp.Y * 0.55 then
+                            -- ตำแหน่ง HUD เงินมุมซ้ายล่าง
+                            score = 3
+                        elseif obj.AbsolutePosition.X < vp.X * 0.45 then
+                            score = 2
+                        end
+                        -- หากมี label เฉพาะที่ระบุชัดเจนว่าไม่ใช้
+                        if ctx:find("persec") or ctx:find("income") or ctx:find("rate") or ctx:find("speed") or ctx:find("price") or ctx:find("cost") then
+                            score = 0
+                        end
+                        if score > bestScore or (score == bestScore and score >= 3 and n > bestVal) then
+                            bestScore = score
+                            bestVal = n
+                            bestLabel = raw
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    return bestVal, bestScore, bestLabel
+end
+
+-- อ่านเงินรวมจาก leaderstats / Data โดยไม่นับ Money/s หรือ Income
+local function readTotalMoneyStat()
+    local KEYS = { "cash", "money", "coins", "coin", "balance", "gold", "wallet", "bucks" }
+    local bestVal, bestScore, bestName = 0, 0, ""
+    local function consider(name, raw)
+        local low = tostring(name):lower()
+        if low:find("/s", 1, true) or low:find("persec", 1, true) or low:find("income", 1, true)
+           or low:find("rate", 1, true) or low:find("speed", 1, true) or low:find("ความเร็ว", 1, true)
+           or low:find("cost", 1, true) or low:find("price", 1, true) or low:find("mult", 1, true) then
+            return
+        end
+        local sc = matchKey(name, KEYS)
+        if sc == 0 then return end
+        local n = parseNum(raw)
+        if n == nil then return end
+        if sc > bestScore or (sc == bestScore and n > bestVal) then
+            bestScore = sc
+            bestVal = n
+            bestName = tostring(name)
+        end
+    end
+    pcall(function()
+        for k, v in pairs(lp:GetAttributes()) do consider(k, v) end
+    end)
+    local roots = { "leaderstats", "Stats", "Data", "PlayerData", "Save", "Profile", "Currencies", "Info", "HiddenStats" }
+    for _, rn in ipairs(roots) do
+        local f = lp:FindFirstChild(rn)
+        if f then
+            for _, d in ipairs(f:GetDescendants()) do
+                if d:IsA("ValueBase") then consider(d.Name, d.Value) end
+            end
+        end
+    end
+    return bestVal, bestScore, bestName
+end
+
+-- อ่านค่าความเร็ว / การวิ่ง เช่น "34.3T (x1K)" หรือ "ความเร็ว"
+local function readHudSpeed()
+    local pg = lp:FindFirstChild("PlayerGui")
+    if not pg then return 0 end
+    local best = 0
+    pcall(function()
+        for _, obj in ipairs(pg:GetDescendants()) do
+            if obj:IsA("TextLabel") and obj.Visible and obj.Text and #obj.Text <= 40 then
+                local raw = obj.Text:gsub("<[^>]->", "")
+                local low = (obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "") .. " " .. raw):lower()
+                local isSpeedText = raw:lower():find("%(x%d") ~= nil
+                local isSpeedName = low:find("speed") ~= nil or low:find("ความเร็ว") ~= nil or low:find("shoe") ~= nil
+                if (isSpeedText or isSpeedName) and not raw:find("%$") and not raw:lower():find("/s") then
+                    local n = parseNum(raw)
+                    if n and n > best then best = n end
+                end
+            end
+        end
+    end)
+    return best
+end
+
 local lastStatus = nil
 local lastEggTotal = -1
+local sessionStolen = 0
+local prevScannedEggs = nil
 local failStreak = 0
 local seq = 0
 local printedDebug = false
@@ -4307,28 +4472,51 @@ local function sendTelemetry()
     seq = seq + 1
     local hbNow = math.floor(os.time() * 1000)
 
-    local coins = readBestStat(${gp.coins})
-    if coins == 0 then coins = readGuiNumber({"coin", "cash", "money", "$", "dollar"}) end
-    local runs = readBestStat(${gp.runs})
-    if runs == 0 then runs = readGuiNumber({"run", "steal", "lap"}) end
-    local statStolen = readBestStat({"stolen", "eggsstolen", "totaleggs", "eggscollected"})
-    if statStolen == 0 then statStolen = readGuiNumber({"stolen", "egg"}) end
-    local statItems = readBestStat(${gp.items})
-    local speed = readBestStat({"speed", "walkspeed"})
-    if speed == 0 then speed = readGuiNumber({"speed"}) end
+    -- 1. เงินรวม: ใช้ HUD "$" (มุมซ้ายล่าง/ระบุชื่อเงิน) หรือ leaderstats ที่ไม่ใช่ Money/s
+    local hudCoins, hudScore, hudLabel = readHudMoney()
+    local statCoins, statScore, statName = readTotalMoneyStat()
+    local coins, coinsSrc = 0, "none"
+    if statCoins > 0 and statScore >= 2 and hudScore < 3 then
+        coins, coinsSrc = statCoins, "STAT:" .. statName
+    elseif hudCoins > 0 and hudScore >= 2 then
+        coins, coinsSrc = hudCoins, "HUD:" .. hudLabel
+    elseif statCoins > 0 then
+        coins, coinsSrc = statCoins, "STAT:" .. statName
+    elseif hudCoins > 0 then
+        coins, coinsSrc = hudCoins, "HUD:" .. hudLabel
+    end
 
+    -- 2. ความเร็ว / การวิ่ง: ดึงค่าความเร็ว (เช่น 34.3T (x1K) / ความเร็ว)
+    local hudSpeed = readHudSpeed()
+    local statSpeed = readBestStat({"ความเร็ว", "speed", "walkspeed", "runspeed", "power"})
+    local speed = math.max(hudSpeed, statSpeed)
+    local runs = speed > 0 and speed or readBestStat(${gp.runs})
+
+    local statItems = readBestStat(${gp.items})
+
+    -- 3. ไข่ในคลังจริง + นับไข่ที่ขโมยได้เฉพาะตอนรันสคริปต์นี้เท่านั้น
     local eggsArr, itemsArr, scannedEggTotal, scannedItemTotal = scanEggsAndItems()
     local plotEggCount = scanPlotEggs(eggsArr)
     local totalScannedEggs = scannedEggTotal + plotEggCount
-    local eggCount = totalScannedEggs > 0 and totalScannedEggs or statStolen
+
+    if prevScannedEggs == nil then
+        prevScannedEggs = totalScannedEggs
+    elseif totalScannedEggs > prevScannedEggs then
+        sessionStolen = sessionStolen + (totalScannedEggs - prevScannedEggs)
+        prevScannedEggs = totalScannedEggs
+    elseif totalScannedEggs < prevScannedEggs then
+        prevScannedEggs = totalScannedEggs
+    end
+
+    local eggCount = totalScannedEggs
     local itemCount = scannedItemTotal > 0 and scannedItemTotal or statItems
     local zoneName = detectZone()
     local pState = detectState()
 
     if not printedDebug then
         printedDebug = true
-        print(string.format("[HKT Debug] %s | coins=%s runs=%s eggs=%s (inv=%s plot=%s) items=%s speed=%s zone=%s",
-            lp.Name, tostring(coins), tostring(runs), tostring(eggCount), tostring(scannedEggTotal), tostring(plotEggCount), tostring(itemCount), tostring(speed), tostring(zoneName)))
+        print(string.format("[HKT Debug] %s | coins=%s (%s) speed/runs=%s (hud=%s) invEggs=%s (bag=%s plot=%s) sessionStolen=%s items=%s zone=%s",
+            lp.Name, tostring(coins), tostring(coinsSrc), tostring(runs), tostring(hudSpeed), tostring(eggCount), tostring(scannedEggTotal), tostring(plotEggCount), tostring(sessionStolen), tostring(itemCount), tostring(zoneName)))
     end
 
     local payload = {
@@ -4348,7 +4536,9 @@ local function sendTelemetry()
                 gameId = cfg.GAME,
                 coins = coins,
                 runs = runs,
-                stolen = eggCount,
+                stolen = sessionStolen,
+                invEggs = eggCount,
+                eggCount = eggCount,
                 items = itemCount,
                 speed = speed,
                 eggList = eggsArr,
@@ -4636,7 +4826,7 @@ end)`;
       document.getElementById('acc-modal-total').textContent = allEggs.length;
       document.getElementById('acc-modal-growing').textContent = growingCnt;
       document.getElementById('acc-modal-ready').textContent = readyCnt;
-      document.getElementById('acc-modal-runs').textContent = Number(acc.runs || 0).toLocaleString();
+      document.getElementById('acc-modal-runs').textContent = fmtCompact(acc.runs || 0);
 
       // Top egg icon as avatar
       const topEgg = [...allEggs].sort((a, b) => b.rate - a.rate)[0];
